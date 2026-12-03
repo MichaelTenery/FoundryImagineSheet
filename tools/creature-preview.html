@@ -26,10 +26,12 @@
 	<div class="window-content">
 		<div id="header"></div>
 		<div class="tabstrip">
-			<button data-t="stats" class="active">Stats</button>
+			<button data-t="creature" class="active">Creature</button>
 			<button data-t="skills">Skills</button>
 			<button data-t="combat">Combat</button>
-			<button data-t="traits">Traits</button>
+			<button data-t="traits">Magic/Lore</button>
+			<button data-t="journal">Journal</button>
+			<button data-t="stats">Configurator</button>
 		</div>
 		<div id="tabs"></div>
 	</div>
@@ -246,6 +248,7 @@ const ctx = {
 	          attackCharts: T.CREATURE_ATTACK_CHARTS, sizes: T.CREATURE_SIZES,
 	          bodyAreaTypes: T.BODY_AREA_TYPES, bodyMultipliers: S.BODY_AREA_MULTIPLIERS.map(([l]) => l) },
 	movementRows, bodyChart, modifiers,
+	creatureMain: S.buildCreatureMainBlock(creature, attrRows, attackRows, traitRows, powerRows, skillRows),
 	// Open, so the preview shows the panel; ?modifiers=closed shows it shut.
 	modifiersOpen: new URLSearchParams(location.search).get("modifiers") != "closed",
 	// Mirrors the sheet's own two lines, built by the same functions.
@@ -272,7 +275,7 @@ async function render(path, context) {
 }
 document.getElementById("header").innerHTML = await render("../templates/actor/creature-header.hbs", ctx);
 const tabs = document.getElementById("tabs");
-for (const name of ["stats", "skills", "combat", "traits"]) {
+for (const name of ["main", "skills", "combat", "traits", "journal", "stats"]) {
 	const div = document.createElement("div");
 	div.innerHTML = await render(`../templates/actor/tab-creature-${name}.hbs`, ctx);
 	tabs.appendChild(div);

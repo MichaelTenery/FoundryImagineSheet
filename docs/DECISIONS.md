@@ -7070,3 +7070,23 @@ asking, and the shop's every-word test failed on punctuation and word order.
   bow" lists `Bow(Recurve)` before its twenty arrows. Ties keep the list's order: alphabetical in
   the picker, his order in the shop. An empty search changes nothing.
 - Tested against his real 594 weapon names in `tools/search-test.html`.
+
+## 2026-12-02 — The creature sheet looks like his Roll20 creature sheet
+
+Michael's request: "make the creature sheet more like the source roll20, as much as possible make it
+EXACTLY that". This reverses, for the creature sheet only, the early call to redesign the sheets in
+Foundry's own conventions rather than clone his layout.
+
+- **Creature tab = his MAIN CREATURE INFO page** (HTML 57615-57906), panel for panel, in his order,
+  with his labels, his grid column widths and his class names (`primary`/`secondary`/`tertiary`,
+  `divcreatureattribs` ...). Read-only, as his is: ROLL rolls at once, MOD asks for a modifier, DBL
+  rolls double Perception. The bands take the panel colour scheme's tints, white under "None".
+- **Header = his title bar** ("↞⇐⇚ IMAGINE CREATURE SHEET ⇛⇒↠"). The portrait, name, type, level and
+  the rest moved to the Configurator tab, which is where his sheet edits them too.
+- **Tabs in his order:** Creature, Skills, Combat, Magic/Lore, Journal, Configurator. Part ids kept
+  (`stats` is the Configurator, `traits` Magic/Lore) so nothing that names them breaks.
+- **Not cloned:** his Pictos icon-font tab buttons (Foundry's tab strip stays), and the Treasure,
+  GM Tools, Config and Documentation tabs, which have Foundry equivalents elsewhere. The per-list
+  "Notes" lines show "None" because the data model has no field for them yet. See the Sonnet note.
+- The stat block is built by `buildCreatureMainBlock` in `module/creature-sheet-rules.mjs`, shared
+  with `tools/creature-preview.html`.

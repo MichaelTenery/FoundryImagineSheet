@@ -26,7 +26,8 @@ import { CREATURE_TYPES, CREATURE_BODY_TYPES, CREATURE_ATTACK_CHARTS, CREATURE_S
 import { getCreatureAlignmentSuggestions } from "../alignment-rules.mjs";
 import { resolveCharacteristicRoll, readBodyChartRows, serializeBodyChart, getStockBodyChart,
          getNewBodyAreaName, getDuplicateBodyAreaNames,
-         BODY_AREA_MULTIPLIERS, moveListEntry, removeListEntry } from "../creature-sheet-rules.mjs";
+         BODY_AREA_MULTIPLIERS, moveListEntry, removeListEntry,
+         buildCreatureMainBlock } from "../creature-sheet-rules.mjs";
 import { isOffhandWeapon } from "../combat/combat-rules.mjs";
 import { applySheetTheme } from "../sheet-theme.mjs";
 import { describeSituationalTotals } from "../situational-view.mjs";
@@ -178,23 +179,33 @@ export default class ImagineCreatureSheet extends HandlebarsApplicationMixin(Act
 
 	// @MARKER SHEET PARTS
 	static PARTS = {
-		header: { template: "systems/imagine-rpg/templates/actor/creature-header.hbs" },
-		tabs:   { template: "templates/generic/tab-navigation.hbs" },
-		stats:  { template: "systems/imagine-rpg/templates/actor/tab-creature-stats.hbs", scrollable: [""] },
-		skills: { template: "systems/imagine-rpg/templates/actor/tab-creature-skills.hbs", scrollable: [""] },
-		combat: { template: "systems/imagine-rpg/templates/actor/tab-creature-combat.hbs", scrollable: [""] },
-		traits: { template: "systems/imagine-rpg/templates/actor/tab-creature-traits.hbs", scrollable: [""] }
+		header:   { template: "systems/imagine-rpg/templates/actor/creature-header.hbs" },
+		tabs:     { template: "templates/generic/tab-navigation.hbs" },
+		creature: { template: "systems/imagine-rpg/templates/actor/tab-creature-main.hbs", scrollable: [""] },
+		skills:   { template: "systems/imagine-rpg/templates/actor/tab-creature-skills.hbs", scrollable: [""] },
+		combat:   { template: "systems/imagine-rpg/templates/actor/tab-creature-combat.hbs", scrollable: [""] },
+		traits:   { template: "systems/imagine-rpg/templates/actor/tab-creature-traits.hbs", scrollable: [""] },
+		journal:  { template: "systems/imagine-rpg/templates/actor/tab-creature-journal.hbs", scrollable: [""] },
+		stats:    { template: "systems/imagine-rpg/templates/actor/tab-creature-stats.hbs", scrollable: [""] }
 	};
 
+	// @MARKER CREATURE TABS
+	// His creature sheet's tabs, in his order (ImagineTabbedCharacterSheet.html 57582-57597): Creature,
+	// Skills, Combat, Magic/Lore, Journal, and the Configurator on the right where his document buttons
+	// sit. The Creature tab is his read-only stat block and opens first, as his does. The part ids of the
+	// older tabs are kept ("stats" is the Configurator, "traits" Magic/Lore) so nothing else that names
+	// them breaks; only their labels changed (lang/en.json IMAGINE.Tab).
 	static TABS = {
 		primary: {
 			tabs: [
-				{ id: "stats",  icon: "fa-solid fa-dice-d20" },
-				{ id: "skills", icon: "fa-solid fa-list-check" },
-				{ id: "combat", icon: "fa-solid fa-khanda" },
-				{ id: "traits", icon: "fa-solid fa-paw" }
+				{ id: "creature", icon: "fa-solid fa-dragon" },
+				{ id: "skills",   icon: "fa-solid fa-list-check" },
+				{ id: "combat",   icon: "fa-solid fa-khanda" },
+				{ id: "traits",   icon: "fa-solid fa-hat-wizard" },
+				{ id: "journal",  icon: "fa-solid fa-book" },
+				{ id: "stats",    icon: "fa-solid fa-screwdriver-wrench" }
 			],
-			initial: "stats",
+			initial: "creature",
 			labelPrefix: "IMAGINE.Tab"
 		}
 	};
@@ -218,6 +229,9 @@ export default class ImagineCreatureSheet extends HandlebarsApplicationMixin(Act
 		tmpcontext.attacks = ImagineCreatureSheet.#buildAttackRows(this.document);
 		tmpcontext.traits = ImagineCreatureSheet.#buildTraitRows(this.document);
 		tmpcontext.powers = ImagineCreatureSheet.#buildPowerRows(this.document);
+		// The Creature tab's stat block (tab-creature-main.hbs), built from the rows above.
+		tmpcontext.creatureMain = buildCreatureMainBlock(this.document.system,
+			tmpcontext.attributes, tmpcontext.attacks, tmpcontext.traits, tmpcontext.powers, tmpcontext.skills);
 		tmpcontext.gear = this.document.items.filter(i =>
 			["weapon", "armor", "equipment"].includes(i.type));
 
@@ -487,7 +501,7 @@ export default class ImagineCreatureSheet extends HandlebarsApplicationMixin(Act
 
 		// A modifier on every click, as the character sheet's save asks (bug report 0.20.2:1);
 		// shift-click rolls at once. This save had no modifier at all before 2026-09-30.
-		var tmpmodifier = await askRollModifier(event, "Roll Modifier",
+		var tmpmodifier = await askRollModifier(target.dataset.quick ? { shiftKey: true } : event, "Roll Modifier",
 			`Modifier to this ${game.i18n.localize(`IMAGINE.Attribute.${tmpkey}`)} save:`);
 		if (tmpmodifier === null) { return; }
 
@@ -510,7 +524,7 @@ export default class ImagineCreatureSheet extends HandlebarsApplicationMixin(Act
 		var tmpresist = this.document.system.resistances[tmpkey];
 		if (!tmpresist) { return; }
 
-		var tmpmodifier = await askRollModifier(event, "Resistance Modifier",
+		var tmpmodifier = await askRollModifier(target.dataset.quick ? { shiftKey: true } : event, "Resistance Modifier",
 			`Modifier to this ${tmpkey} resistance roll:`);
 		if (tmpmodifier === null) { return; }
 
@@ -536,7 +550,7 @@ export default class ImagineCreatureSheet extends HandlebarsApplicationMixin(Act
 		var tmpbase = parseInt(this.document.system.characteristics[tmpkey]?.value) || 0;
 		var tmpdouble = target.dataset.double === "true";
 
-		var tmpmodifier = await askRollModifier(event, "Roll Modifier", `Modifier to this ${tmpkey} roll:`);
+		var tmpmodifier = await askRollModifier(target.dataset.quick ? { shiftKey: true } : event, "Roll Modifier", `Modifier to this ${tmpkey} roll:`);
 		if (tmpmodifier === null) { return; }
 
 		var tmproll = await new Roll("1d100").evaluate();
@@ -566,7 +580,7 @@ export default class ImagineCreatureSheet extends HandlebarsApplicationMixin(Act
 		var tmpskill = this.document.system.skills?.[tmpindex];
 		if (!tmpskill) { return; }
 
-		var tmpmodifier = await askRollModifier(event, "Roll Modifier",
+		var tmpmodifier = await askRollModifier(target.dataset.quick ? { shiftKey: true } : event, "Roll Modifier",
 			`Modifier to ${foundry.utils.escapeHTML(String(tmpskill.name ?? ""))}:`);
 		if (tmpmodifier === null) { return; }
 
