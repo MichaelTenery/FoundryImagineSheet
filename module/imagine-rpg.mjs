@@ -472,6 +472,21 @@ Hooks.once("init", function () {
 		onChange: refreshOpenWindows
 	});
 
+	// @MARKER CREATURE SHEET STYLE
+	// The creature sheet's look, per player (asked 2026-12-02: "let them choose roll20 style or this
+	// one"). See module/sheets/actor-creature-sheet.mjs @MARKER SHEET STYLE.
+	game.settings.register("imagine-rpg", "creatureSheetStyle", {
+		name: "Creature sheet style",
+		hint: "Roll20: his Roll20 creature sheet -- a read-only stat block first, editing on the "
+		    + "Configurator tab. Foundry: an editable header and the Stats tab first.",
+		scope: "client",
+		config: true,
+		type: String,
+		choices: { roll20: "Roll20 (his creature sheet)", foundry: "Foundry" },
+		default: "roll20",
+		onChange: refreshOpenWindows
+	});
+
 	// @MARKER PANEL COLOUR SCHEME
 	// His Roll20 sheet's colour schemes -- alternating gray, blue, green, red, brown, pink or purple
 	// panels, his own seven and his own colours -- on top of the paper look, for a player who reads a

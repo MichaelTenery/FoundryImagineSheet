@@ -15,3 +15,6 @@ Decided (do not re-litigate): the creature sheet copies his Roll20 creature shee
    Move the gear table into a `treasure` part between Combat and Magic/Lore, label "Treasure".
 4. **Preview.** `tools/creature-preview.html` already renders all six tabs; add a screenshot check
    for each restyled tab.
+
+**Style setting (added later the same day).** Item 2's restyling applies under the Roll20 style only:
+gate the new bands on `roll20Style` (in context) so the Foundry style keeps its look.

@@ -248,6 +248,8 @@ const ctx = {
 	          attackCharts: T.CREATURE_ATTACK_CHARTS, sizes: T.CREATURE_SIZES,
 	          bodyAreaTypes: T.BODY_AREA_TYPES, bodyMultipliers: S.BODY_AREA_MULTIPLIERS.map(([l]) => l) },
 	movementRows, bodyChart, modifiers,
+	// ?style=foundry previews the Foundry style (setting "creatureSheetStyle").
+	roll20Style: new URLSearchParams(location.search).get("style") != "foundry",
 	creatureMain: S.buildCreatureMainBlock(creature, attrRows, attackRows, traitRows, powerRows, skillRows),
 	// Open, so the preview shows the panel; ?modifiers=closed shows it shut.
 	modifiersOpen: new URLSearchParams(location.search).get("modifiers") != "closed",

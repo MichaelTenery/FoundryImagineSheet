@@ -210,6 +210,32 @@ export default class ImagineCreatureSheet extends HandlebarsApplicationMixin(Act
 		}
 	};
 
+	// @MARKER SHEET STYLE
+	// The player's choice of look (setting "creatureSheetStyle", module/imagine-rpg.mjs): "roll20" is his
+	// Roll20 creature sheet -- the read-only Creature tab first, his title bar, editing on the
+	// Configurator; "foundry" is the sheet as it was before 2026-12-02 -- the editable header, Stats
+	// first, no Creature tab. The Creature part still renders under "foundry" but has no tab, so it is
+	// never active and never shown; that keeps the parts fixed, which the framework wants.
+	static getSheetStyle() {
+		try { return game.settings.get("imagine-rpg", "creatureSheetStyle") ?? "roll20"; }
+		catch (tmperr) { return "roll20"; }
+	}
+
+	_getTabsConfig(group) {
+		var tmpconfig = super._getTabsConfig(group);
+		if (group != "primary" || ImagineCreatureSheet.getSheetStyle() == "roll20") { return tmpconfig; }
+		//  part id   label under the Foundry style
+		const tmplabels = {
+			stats:  "IMAGINE.Tab.stats_foundry",
+			traits: "IMAGINE.Tab.traits_foundry"
+		};
+		if (this.tabGroups[group] == "creature") { this.tabGroups[group] = "stats"; }
+		var tmptabs = tmpconfig.tabs.filter(t => t.id != "creature").map(t => (tmplabels[t.id] ? { ...t, label: tmplabels[t.id] } : t));
+		// Stats first again, as it was.
+		tmptabs.sort((a, b) => (a.id == "stats" ? -1 : b.id == "stats" ? 1 : 0));
+		return { ...tmpconfig, tabs: tmptabs, initial: "stats" };
+	}
+
 	// This is the function which assembles the data every template renders against.
 	async _prepareContext(options) {
 		var tmpcontext = await super._prepareContext(options);
@@ -217,6 +243,7 @@ export default class ImagineCreatureSheet extends HandlebarsApplicationMixin(Act
 		tmpcontext.actor = this.document;
 		tmpcontext.system = this.document.system;
 		tmpcontext.isGM = !!game.user?.isGM;
+		tmpcontext.roll20Style = ImagineCreatureSheet.getSheetStyle() == "roll20";
 		// @MARKER ALIGNMENT
 		// Every alignment and tendency, his and the Game Master's custom ones, with None and N/A, offered
 		// under the two free-text fields (module/alignment-rules.mjs getCreatureAlignmentSuggestions).

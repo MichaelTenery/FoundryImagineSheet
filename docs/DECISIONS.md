@@ -7090,3 +7090,7 @@ Foundry's own conventions rather than clone his layout.
   "Notes" lines show "None" because the data model has no field for them yet. See the Sonnet note.
 - The stat block is built by `buildCreatureMainBlock` in `module/creature-sheet-rules.mjs`, shared
   with `tools/creature-preview.html`.
+- **Addendum, same day — it is the player's choice.** Setting "Creature sheet style" (client scope,
+  default Roll20): Roll20 is the layout above; Foundry is the sheet as it was before (editable
+  header, Stats first, no Creature tab, "Stats"/"Traits" labels). The Creature part always renders
+  but the Foundry style gives it no tab (`_getTabsConfig`), so the parts list never changes.

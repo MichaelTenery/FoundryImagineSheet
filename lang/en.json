@@ -28,7 +28,9 @@
       "stats": "Configurator",
       "traits": "Magic/Lore",
       "creature": "Creature",
-      "journal": "Journal"
+      "journal": "Journal",
+      "stats_foundry": "Stats",
+      "traits_foundry": "Traits"
     },
     "Attribute": {
       "str": "Strength",

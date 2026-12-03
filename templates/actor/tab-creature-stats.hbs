@@ -16,6 +16,7 @@
 	What the creature is -- moved here from the old header on 2026-12-02, when the header became his
 	title bar and the Creature tab his read-only stat block. His own sheet does the same: the stat block
 	is written from the Configurator tab (HTML 80741 onward), never typed into. --}}
+{{#if roll20Style}}
 <div class="imagine-header creature configurator-identity">
 	<img class="portrait" src="{{actor.img}}" data-edit="img" data-action="editImage" alt="{{actor.name}}">
 
@@ -35,6 +36,7 @@
 			<span class="field"><label>Level</label>
 				<input type="number" name="system.identity.level" value="{{system.identity.level}}"></span>
 		</div>
+{{/if}}
 
 		<div class="identity-line">
 			{{!-- Not in his sheet; every book body line carries it, and a Titanic creature is exempt
