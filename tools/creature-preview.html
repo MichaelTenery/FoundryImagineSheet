@@ -235,6 +235,7 @@ const powerRows = items.filter(i => i.type === "power").map(i => ({
 	usesMax: i.system.usesMax, selfOnly: i.system.selfOnly, powerKind: i.system.powerKind,
 	hasUseLeft: i.system.hasUseLeft, available: true, unavailableReason: "" }));
 
+if (new URLSearchParams(location.search).get("style") != "foundry") document.querySelector(".frame").classList.add("r20-style");
 const ctx = {
 	actor: { name: "Cave Wyrm", img: "" },
 	system: creature,

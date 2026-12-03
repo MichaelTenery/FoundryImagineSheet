@@ -7094,3 +7094,7 @@ Foundry's own conventions rather than clone his layout.
   default Roll20): Roll20 is the layout above; Foundry is the sheet as it was before (editable
   header, Stats first, no Creature tab, "Stats"/"Traits" labels). The Creature part always renders
   but the Foundry style gives it no tab (`_getTabsConfig`), so the parts list never changes.
+- **Addendum 2 — the other tabs, Roll20 style only.** Skills, Combat, Magic/Lore and Journal get his
+  tab frame, capitalised tab title and alternating bands when the window carries `.r20-style`
+  (set in `_onRender` from the setting). Controls and layout inside are unchanged; the Foundry style
+  is untouched.

@@ -8,7 +8,7 @@ Decided (do not re-litigate): the creature sheet copies his Roll20 creature shee
    `module/data/actor-creature.mjs`; edit them on the Configurator (`tab-creature-stats.hbs`); feed
    them into `buildCreatureMainBlock` in `module/creature-sheet-rules.mjs` instead of "None".
    Done = typed note shows on the Creature tab; creature-test still all PASS.
-2. **Restyle Skills, Combat, Magic/Lore and Journal** with the same primary/secondary/tertiary
+2. **DONE 2026-12-02 (bands + titles, Roll20 style only). Remaining: closer markup match.** Restyle Skills, Combat, Magic/Lore and Journal** with the same primary/secondary/tertiary
    bands and `.r20-creature` frame, following his markup at HTML 57909 (skills), 58405 (combat),
    70414 (magic/lore), 80720 (journal). Keep every existing input and data-action; change layout only.
 3. **Treasure tab.** His creature sheet has one (HTML 67889); ours lists gear at the foot of Combat.

@@ -2150,3 +2150,32 @@ input.source-unknown {
 }
 .imagine.sheet.creature .r20-creature button:hover { background: #e6e6e6; }
 .imagine.sheet.creature .configurator-identity { margin-bottom: 8px; }
+
+/* ---- @MARKER ROLL20 STYLE TABS ---------------------------------------------------------------------
+ * Under the "Roll20" creature sheet style only (the window carries .r20-style), the Skills, Combat,
+ * Magic/Lore and Journal tabs wear his tab frame and his alternating bands: the 4px tab border, his
+ * capitalised tab title, headings in the primary band, panels in the secondary, table rows striped in
+ * the tertiary -- his markup at HTML 57909, 58405, 70414, 80720. Layout and controls are unchanged.
+ * -------------------------------------------------------------------------------------------------- */
+.imagine.sheet.creature.r20-style .imagine-creature-skills,
+.imagine.sheet.creature.r20-style .imagine-creature-combat,
+.imagine.sheet.creature.r20-style .imagine-creature-traits,
+.imagine.sheet.creature.r20-style .imagine-creature-journal { border: 4px solid var(--imagine-ink); padding: 2px; font-size: 13px; }
+.imagine.sheet.creature.r20-style .r20-tab-title { display: block; margin-bottom: 2px; }
+.imagine.sheet.creature.r20-style .tab .section-head,
+.imagine.sheet.creature.r20-style .tab details > summary {
+	background-color: var(--imagine-scheme-primary, white); border: 2px solid var(--imagine-ink);
+	padding: 2px 4px; margin: 4px 0 0; font-weight: bold; color: var(--imagine-ink);
+}
+.imagine.sheet.creature.r20-style .tab .panel,
+.imagine.sheet.creature.r20-style .tab .slot-summary {
+	background-color: var(--imagine-scheme-secondary, white); border: 2px solid var(--imagine-ink); border-radius: 0;
+}
+.imagine.sheet.creature.r20-style .tab table { border: 2px solid var(--imagine-ink); border-collapse: collapse; }
+.imagine.sheet.creature.r20-style .tab table thead th { background-color: var(--imagine-scheme-primary, white); color: var(--imagine-ink); }
+.imagine.sheet.creature.r20-style .tab table tbody tr:nth-child(odd)  { background-color: var(--imagine-scheme-tertiary, white); }
+.imagine.sheet.creature.r20-style .tab table tbody tr:nth-child(even) { background-color: var(--imagine-scheme-secondary, white); }
+.imagine.sheet.creature.r20-style .tab button:not(.row-button):not(.add-language) {
+	height: 20px; line-height: 16px; padding: 0 6px; font-size: 11px; font-weight: bold;
+	background: linear-gradient(#fdfdfd, #e6e6e6); border: 1px solid #b3b3b3; border-radius: 3px; color: #333;
+}

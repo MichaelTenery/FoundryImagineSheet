@@ -72,6 +72,8 @@ export default class ImagineCreatureSheet extends HandlebarsApplicationMixin(Act
 	_onRender(context, options) {
 		super._onRender?.(context, options);
 		applySheetTheme(this.element);
+		// @MARKER SHEET STYLE -- his Roll20 look on every tab (styles/imagine-rpg.css @MARKER ROLL20 STYLE TABS).
+		this.element?.classList?.toggle("r20-style", ImagineCreatureSheet.getSheetStyle() == "roll20");
 	}
 
 	// @MARKER BODY CHART FORM

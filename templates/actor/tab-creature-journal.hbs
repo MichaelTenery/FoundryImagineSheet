@@ -4,6 +4,7 @@
 	Configurator 2026-12-02 so the tabs run in his order.
 --}}
 <section class="tab imagine-creature-journal{{#if tab.active}} active{{/if}}" data-tab="journal" data-group="primary">
+	{{#if roll20Style}}<b class="r20-tab-title">BACKGROUND AND NOTES</b>{{/if}}
 	<h3 class="section-head">Notes</h3>
 	<textarea name="system.notes" rows="3">{{system.notes}}</textarea>
 	<div class="panel-row">
