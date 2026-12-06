@@ -65,6 +65,7 @@ import ImagineAvailabilityConfig from "./apps/availability-config.mjs";
 import ImagineAlignmentConfig from "./apps/alignment-config.mjs";
 import ImagineCharacterGenerator, { registerCharacterGeneratorButton } from "./apps/character-generator.mjs";
 import ImagineCreatureGenerator, { registerCreatureGeneratorButton } from "./apps/creature-generator.mjs";
+import ImagineNpcGenerator, { registerNpcGeneratorButton, makeNpc } from "./apps/npc-generator.mjs";
 import ImagineCombat, { ImagineCombatant } from "./combat/combat-document.mjs";
 import ImagineCombatTracker from "./combat/combat-tracker.mjs";
 import ImagineRoundClock, { loadClockTemplates } from "./apps/round-clock.mjs";
@@ -341,6 +342,12 @@ Hooks.once("init", function () {
 		// The step-by-step creature designer, by the Master's Manual's Creature Creation Guide; also a
 		// Create Creature button in the Actors directory for Game Masters.
 		generateCreature: () => new ImagineCreatureGenerator().render(true),
+		// @MARKER NPC GENERATOR
+		// A person made in one press by the character generator's rules (module/apps/npc-generator.mjs).
+		//     game.imagine.generateNpc()
+		//     game.imagine.quickNpc({ race: "Human", className: "Fighter", title: 3 })
+		generateNpc: () => new ImagineNpcGenerator().render(true),
+		quickNpc: (tmprequest) => makeNpc(tmprequest ?? {}),
 		// @MARKER STARTING LORE
 		// His "Provide random lore" -- entries for every lore the character holds, stocks of herbs,
 		// potions and poisons, and starting spells. The generator runs it when its tick is on, and
@@ -630,6 +637,8 @@ Hooks.once("init", function () {
 	// @MARKER CREATURE GENERATOR
 	// A Create Creature button beside it, for Game Masters. See module/apps/creature-generator.mjs.
 	registerCreatureGeneratorButton();
+	// And Create NPC beside them both. See module/apps/npc-generator.mjs.
+	registerNpcGeneratorButton();
 
 	// @MARKER CLASS ADVANCEMENT
 	// Grants a title's class skills when the title is reached. See module/class-advancement.mjs.

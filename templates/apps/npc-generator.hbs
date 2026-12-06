@@ -1,0 +1,24 @@
+{{!--
+	The Quick NPC window (module/apps/npc-generator.mjs). Leave race or class on "Any" to have it rolled.
+--}}
+<div class="npc-gen-body">
+	{{#if missing}}<p class="alarm">The races and classes are not in this world yet. Import the content first (Game Master Tools).</p>{{/if}}
+	<p class="hint">A full character by the character generator's own rules: rolled until the class will take it, skills, looks,
+	alignment and kit, then raised to the title asked for. Anything left on "Any" is rolled.</p>
+	<div class="form-group"><label>Name</label><input type="text" name="name" value="{{request.name}}" placeholder="Race and class, if left blank"></div>
+	<div class="form-group"><label>Race</label><select name="race"><option value="">Any</option>
+		{{#each races as |r|}}<option value="{{r.name}}" {{#if r.selected}}selected{{/if}}>{{r.name}}</option>{{/each}}</select></div>
+	<div class="form-group"><label>Class</label><select name="className"><option value="">Any</option>
+		{{#each classes as |c|}}<option value="{{c.name}}" {{#if c.selected}}selected{{/if}}>{{c.name}}</option>{{/each}}</select></div>
+	<div class="form-group"><label>Gender</label><select name="gender">
+		{{#each genders as |g|}}<option value="{{g.value}}" {{#if g.selected}}selected{{/if}}>{{g.label}}</option>{{/each}}</select></div>
+	<div class="form-group"><label>Kind of person</label><select name="charType">
+		{{#each types as |t|}}<option value="{{t.key}}" {{#if t.selected}}selected{{/if}}>{{t.label}}</option>{{/each}}</select></div>
+	<div class="form-group"><label>Title</label><input type="number" name="title" value="{{request.title}}" min="1" max="20"></div>
+	<div class="form-group"><label>How many</label><input type="number" name="count" value="{{request.count}}" min="1" max="20">
+		<p class="hint">More than one go in a folder of their own, each rolled separately.</p></div>
+	<div class="form-group"><label>Starting kit</label><input type="checkbox" name="kit" {{#if request.kit}}checked{{/if}}>
+		<span class="hint">by culture, status and skills</span></div>
+	<div class="form-group"><label>Starting lore</label><input type="checkbox" name="lore" {{#if request.lore}}checked{{/if}}></div>
+	<footer class="form-footer"><button type="button" data-action="createNpc"><i class="fa-solid fa-user-plus"></i> Create</button></footer>
+</div>

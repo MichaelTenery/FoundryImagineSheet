@@ -2194,3 +2194,7 @@ input.source-unknown {
 .imagine-modifier-form td { vertical-align: top; padding: 2px; }
 .imagine-modifier-form select, .imagine-modifier-form input[type=text] { max-width: 12em; }
 .imagine .item-modifiers .mod-row { display: flex; gap: 4px; align-items: center; margin-bottom: 2px; }
+
+/* @MARKER NPC GENERATOR WINDOW (module/apps/npc-generator.mjs) */
+.imagine.npc-generator .npc-gen-body { display: flex; flex-direction: column; gap: 4px; padding: 6px; }
+.imagine.npc-generator .form-group .hint { flex: 0 0 100%; }

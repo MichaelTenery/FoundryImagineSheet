@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Imagine RPG quick NPC test</title>
+<style>body{font:13px monospace;padding:1rem}</style>
+<pre id="out">running...</pre>
+<script type="module">
+// Tests for module/npc-gen-rules.mjs: a whole NPC filled in by the character generator's own rules, against
+// the real races, classes and skills (src/packs/documents), then assembled as the generator assembles one.
+//
+// Must be served over HTTP:
+//     python -m http.server 8777 --bind 127.0.0.1
+//     open http://127.0.0.1:8777/tools/npc-gen-test.html
+const N = await import("../module/npc-gen-rules.mjs");
+const { choicesFromState } = await import("../module/chargen-view.mjs");
+const { assembleCharacter } = await import("../module/chargen-rules.mjs");
+const load = async (f) => (await (await fetch("../src/packs/documents/" + f + ".json")).json());
+const content = { races: await load("races"), classes: await load("classes"), skills: await load("skills"),
+	equipment: await load("equipment"), armor: await load("armor"), weapons: await load("weapons") };
+
+const results = [];
+function check(label, actual, expected) {
+	const ok = JSON.stringify(actual) === JSON.stringify(expected);
+	results.push(`${ok ? "PASS" : "FAIL"}  ${label}\n        expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+}
+function truthy(label, value, detail) { results.push(`${value ? "PASS" : "FAIL"}  ${label}${detail ? "  (" + detail + ")" : ""}`); }
+// A seeded die, so a failure can be reproduced.
+let seed = 12345;
+const die = (sides) => { seed = (seed * 1103515245 + 12345) % 2147483648; return 1 + Math.floor((seed / 2147483648) * sides); };
+
+// --- a Human Fighter -----------------------------------------------------------------------------------
+const human = content.races.find(r => r.name == "Human")?.name ?? content.races[0].name;
+const fighter = content.classes.find(c => c.name == "Fighter")?.name ?? content.classes[0].name;
+let b = N.buildNpcState({ race: human, className: fighter, charType: "adventurer" }, content, die);
+check("race and class as asked", [b.state.race1, b.state.className], [human, fighter]);
+truthy("qualified without override", !b.state.override, b.notes.join(" "));
+truthy("has a height and weight", b.state.weight > 0 && (b.state.heightFeet > 0), `${b.state.heightFeet}' ${b.state.heightInches}" ${b.state.weight} lb`);
+truthy("racial skills fill the slots", b.state.racialSkillNames.length == (b.derived.slots.racial || 0) || b.state.racialSkillNames.length == (b.derived.race?.racialSkills?.length ?? 0),
+	b.state.racialSkillNames.join(", "));
+truthy("social skills within the slots", b.state.socialSkillNames.length <= b.derived.slots.social, b.state.socialSkillNames.join(", "));
+truthy("the class's required social skills taken", (content.classes.find(c => c.name == fighter).system.socialSkills?.required ?? [])
+	.every(n => b.state.socialSkillNames.includes(n)));
+truthy("an alignment", !!b.state.alignment, b.state.alignment);
+check("name from race and class when blank", b.state.name, `${human} ${fighter}`);
+let a = assembleCharacter(choicesFromState(b.state, b.derived), content, die);
+truthy("assembles: a race and a class item", a.items.some(i => i.type == "race") && a.items.some(i => i.type == "class"));
+truthy("assembles: skills", a.items.filter(i => i.type == "skill").length > 3, a.items.filter(i => i.type == "skill").length + " skills");
+truthy("assembles: a kit", a.items.filter(i => ["weapon", "armor", "equipment"].includes(i.type)).length > 0,
+	a.items.filter(i => ["weapon", "armor", "equipment"].includes(i.type)).length + " items");
+
+// --- every race and class at random, twenty times: nothing throws, all are made ----------------------------
+let made = 0, notes = 0, errors = [];
+for (let i = 0; i < 40; i++) {
+	try {
+		const r = N.buildNpcState({}, content, die);
+		const x = assembleCharacter(choicesFromState(r.state, r.derived), content, die);
+		if (x.actor && x.items.length) { made++; }
+		if (r.notes.length) { notes++; }
+	} catch (e) { errors.push(e.message); }
+}
+check("40 random NPCs made without an error", [made, errors.slice(0, 2)], [40, []]);
+results.push(`INFO  ${notes} of 40 carried a note for the Game Master`);
+
+// --- the class list follows the race --------------------------------------------------------------------
+truthy("classes listed for a race", N.listNpcClasses(content, human).length > 5);
+
+// --- advancement helpers ------------------------------------------------------------------------------
+check("any-attribute goes on the best not at max",
+	N.pickAdvanceAttribute([{ key: "str", atMax: true }, { key: "agl", atMax: false }, { key: "int", atMax: false }],
+		{ str: { value: 18 }, agl: { value: 12 }, int: { value: 15 } }), "int");
+check("skill points spread evenly", N.spreadSkillPoints(7, [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }]).map(s => s.points), [3, 2, 2]);
+check("no skills, no spends", N.spreadSkillPoints(5, []), []);
+
+const failed = results.filter(r => r.startsWith("FAIL")).length;
+document.getElementById("out").textContent = `${results.filter(r => !r.startsWith("INFO")).length - failed} of ${results.filter(r => !r.startsWith("INFO")).length} passed\n\n` + results.join("\n");
+</script>
