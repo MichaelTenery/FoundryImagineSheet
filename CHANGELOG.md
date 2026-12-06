@@ -18,6 +18,24 @@ install found it. That remains the standing caveat on the whole project.
 
 ---
 
+## Unreleased — 2026-12-06
+
+**Modifiers you can see, and NPCs in one press.**
+
+- **Modifiers window** (header button on every character and creature sheet). Temporary modifiers from spells,
+  potions and blessings -- give one a time and it wears off by itself as game time passes -- permanent ones from
+  herbs, wishes and curses, and what equipped items add. Each says where it came from. Nothing you typed in the
+  old boxes changes; these add on top.
+- **Eating a herb works.** Use a Clearcap and you are offered +10% Magic Resistance, permanent. The same for
+  potions and elixirs whose description names a bonus.
+- **Rings, armour and gear can carry modifiers** (a Modifiers section on the item). They count while equipped.
+- **Create NPC** (Actors directory, Game Masters). Race, class, title, how many -- or Any -- and Create. Each is a
+  full character by the character generator's rules, levelled to the title asked for.
+- **Create Creature: Roll the rest & review**, for when you know the concept and want the numbers decided.
+
+**What to look at if you are testing:** eat a Clearcap and check Magic Resistance on the Attributes tab; make
+three Human Fighters at title 3 and open one.
+
 ## 0.27.1 — 2026-11-22
 
 **Search forgives.**

@@ -7098,3 +7098,51 @@ Foundry's own conventions rather than clone his layout.
   tab frame, capitalised tab title and alternating bands when the window carries `.r20-style`
   (set in `_onRender` from the setting). Controls and layout inside are unchanged; the Foundry style
   is untouched.
+
+## 2026-12-06 — A Modifiers ledger beside his panels, not Active Effects
+
+**Asked for:** Scott, for Saturday night: eating a Clearcap ("+10% to Magic Resistance permanently") changed
+nothing, and his Magic Resistance stayed at 63. Then the user: "we need a way to track temporary and permanent
+modifiers. Temporary modifiers from spells, potions, blessings, and other sources, and permanent modifiers from
+equipment, etc."
+
+**What was already there:** his attr_perm/tmp boxes (`permMod`/`tempMod`), a single `misc` per resistance, and
+his "Add/Remove Temporary Modifiers" panel (`module/apps/temp-modifiers.mjs`), reachable only from the Updater.
+All hold ONE figure per row, with no record of why -- so a herb, a Bless and a ring on the same row cannot be
+told apart or taken off one at a time, and the player never found the panel.
+
+**Decided:** a ledger, `system.modifiers`, of rows { name, source, kind temp|perm, target, amount, duration,
+expiresAt, active }, on characters, creatures, weapons, armour and equipment (`module/modifier-rules.mjs`,
+`module/data/modifier-fields.mjs`). Totals are ADDED where each figure is worked out (`ledgerMod` on attributes,
+characteristics, resistances, skills; the melee/missile/damage/defense/initiative terms); his own boxes and panel
+are untouched and still work. An item's rows count only while it is equipped.
+
+**Why not Foundry Active Effects:** the comments already promise class/race bonuses "as Active Effects", and AEs
+would give expiry for free -- but V14 reworked the Active Effect model and no V14 install is here to check the
+API against; skill targets are embedded items an AE change key cannot reach; and a player-facing list with "where
+did it come from" is the actual ask. Our own data is under our control and testable outside Foundry. If AEs are
+wanted later, the ledger's targets map one-to-one onto change keys.
+
+**Consumables:** using a herb, potion or elixir reads its description ("+10% to Magic Resistance", "+5 to
+Endurance", "+2 Strength") into offered rows, permanent when its Duration column says so -- always shown in a
+dialog for the player to accept or change, because his descriptions are prose, not data. A description the
+reader cannot place offers nothing.
+
+**Expiry:** a temporary row may be given a time; the active Game Master's client takes it off as the world clock
+passes it (`updateWorldTime`) and whispers what wore off. Without a time it stays until taken off by hand.
+
+## 2026-12-06 — Quick NPC: the character generator, pressed by the dice
+
+**Asked for:** "They like what you did with the character creator, but want something to make NPCs with."
+Create Creature already existed (Master's Manual creature guide); what was missing was a PERSON made fast.
+
+**Decided:** NPCs are full characters, not creatures: same race/class/skill/level machinery, so a captured
+bandit can be talked to, levelled or fought exactly as a PC. `module/npc-gen-rules.mjs` fills the character
+generator's own state -- no rule is restated -- and `assembleCharacter` builds it. The generator's per-step
+checks are run and reported as notes, not refused. Raising to a title reuses `addExperience`/`commitTitle`/
+`commitGoal` one goal at a time; the two choices a player would make are taken by rule of thumb: an "any
+attribute" goal goes on the highest attribute not at its maximum, and a goal's skill points are spread evenly
+over the class skills that may take them. Both are provisional; the Game Master can change the result on the sheet.
+
+**Create Creature polish:** the user's answer was "make the NPC creator and polish the creature creator". It
+gained Roll the rest & review (rolls whatever is still on the book's average, jumps to Review) and the ledger.

@@ -610,6 +610,15 @@
       "dependsOn": [
         "His Missing Feature reports 0.25.1"
       ]
+    },
+    "Quick NPC": {
+      "dependsOn": [
+        "Character Generation module",
+        "Experience & Levelling module"
+      ]
+    },
+    "Modifiers ledger": {
+      "dependsOn": []
     }
   }
 }
