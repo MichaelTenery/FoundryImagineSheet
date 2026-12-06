@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Imagine RPG modifiers ledger test</title>
+<style>body{font:13px monospace;padding:1rem}</style>
+<pre id="out">running...</pre>
+<script type="module">
+// Tests for module/modifier-rules.mjs: the Modifiers ledger (sources, temporary and permanent, equipment that
+// counts only while equipped, expiry) and the reading of a herb's or potion's words into offered modifiers.
+//
+// Must be served over HTTP:
+//     python -m http.server 8777 --bind 127.0.0.1
+//     open http://127.0.0.1:8777/tools/modifiers-test.html
+const M = await import("../module/modifier-rules.mjs");
+
+const results = [];
+function check(label, actual, expected) {
+	const ok = JSON.stringify(actual) === JSON.stringify(expected);
+	results.push(`${ok ? "PASS" : "FAIL"}  ${label}\n        expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+}
+const pick = (list) => list.map(m => [m.target, m.amount, m.kind]);
+
+// --- Scott's Clearcap (the report that started this) -------------------------------------------------
+check("Clearcap: +10 Magic Resistance, permanent",
+	pick(M.parseConsumableModifiers("Grants +10% to Magic Resistance permanently.", "Permanent", "Clearcap", "herb")),
+	[["res.magic", 10, "perm"]]);
+check("an Endurance herb", pick(M.parseConsumableModifiers("Grants +5 to Endurance permanently.", "Permanent")),
+	[["char.endurance", 5, "perm"]]);
+check("temporary when the Duration column says so",
+	pick(M.parseConsumableModifiers("Gives +2 Strength and +1 AGL.", "1 hour")),
+	[["attr.str", 2, "temp"], ["attr.agl", 1, "temp"]]);
+check("a penalty", pick(M.parseConsumableModifiers("-10% to all resistances while it lasts", "1d6 hours")),
+	[["res.all", -10, "temp"]]);
+check("words it cannot place offer nothing", M.parseConsumableModifiers("Restores mental and physical well-being.", "Instant"), []);
+check("the Duration column is copied", M.parseConsumableModifiers("+5 Perception", "2 hours")[0].duration, "2 hours");
+
+// --- totals -----------------------------------------------------------------------------------------
+const own = [
+	M.newModifier({ name: "Clearcap", kind: "perm", target: "res.magic", amount: 10 }),
+	M.newModifier({ name: "Bless", kind: "temp", target: "res.all", amount: 5 }),
+	M.newModifier({ name: "Set aside", kind: "temp", target: "res.magic", amount: 50, active: false }),
+	M.newModifier({ name: "Haste", kind: "temp", target: "skill:Climb", amount: 15 })
+];
+const items = [
+	{ name: "Ring of Warding", location: "equipped", modifiers: [{ target: "res.magic", amount: 3 }] },
+	{ name: "Spare Ring",      location: "carried",  modifiers: [{ target: "res.magic", amount: 99 }] }
+];
+const totals = M.sumModifiers(M.collectModifiers(own, items));
+check("Magic Resistance: herb + blessing + equipped ring, inactive and carried left out", M.getModifierTotal(totals, "res.magic"), 18);
+check("all resistances spread to each", M.getModifierTotal(totals, "res.poison"), 5);
+check("a single skill by name", M.getModifierTotal(totals, "skill:Climb"), 15);
+check("nothing on a target nobody touched", M.getModifierTotal(totals, "attr.str"), 0);
+check("equipment rows default to permanent, origin kept",
+	M.collectModifiers([], items).map(m => [m.kind, m.source, m.origin]), [["perm", "equipment", "Ring of Warding"]]);
+
+// --- expiry ------------------------------------------------------------------------------------------
+const timed = [
+	M.newModifier({ id: "a", kind: "temp", expiresAt: 100 }),
+	M.newModifier({ id: "b", kind: "temp", expiresAt: 500 }),
+	M.newModifier({ id: "c", kind: "temp", expiresAt: null }),
+	M.newModifier({ id: "d", kind: "perm", expiresAt: 50 })
+];
+check("only run-out temporary ones expire", M.findExpired(timed, 200).map(m => m.id), ["a"]);
+check("time left worded", M.formatSeconds(3700), "1h 1m");
+
+// --- the window's view -------------------------------------------------------------------------------
+const view = M.buildModifiersView(own, items, 0);
+check("view splits temporary and permanent", [view.temporary.length, view.permanent.length, view.equipment.length], [3, 1, 1]);
+check("view names a skill target", view.temporary[2].targetLabel, "Climb (skill)");
+check("view signs amounts", view.permanent[0].signed, "+10");
+
+const failed = results.filter(r => r.startsWith("FAIL")).length;
+document.getElementById("out").textContent = `${results.length - failed} of ${results.length} passed\n\n` + results.join("\n");
+</script>

@@ -34,6 +34,7 @@ import { MAGIC_KINDS, getItemKind, getSkillStanding, describeStanding, resolveLo
 import { resolveResistanceRoll, describeResistanceRoll } from "./resistance-rules.mjs";
 import { askRollModifier } from "./roll-modifier.mjs";
 import { POISON_TYPES, POISON_POTENCIES } from "./lore-tables.mjs";
+import { offerConsumableModifiers } from "./apps/modifiers.mjs";
 
 	// The words each outcome is reported in, as his chat lines put them.
 	const OUTCOME_WORDS = {
@@ -106,11 +107,17 @@ import { POISON_TYPES, POISON_POTENCIES } from "./lore-tables.mjs";
 			       + (tmpitem.system.duration ? `<p class="muted">Duration: ${escapeText(tmpitem.system.duration)}</p>` : "")
 			       + `<p class="muted">${tmpremaining.trim()}</p></div>`
 		});
+		// @MARKER CONSUMABLE MODIFIERS
+		// What it grants -- "+10% to Magic Resistance permanently" -- offered for the ledger before the item
+		// goes (module/apps/modifiers.mjs). Read before the delete, while the item still exists.
+		var tmpsnapshot = { name: tmpitem.name, system: { kind: tmpkind, description: tmpitem.system.description,
+			duration: tmpitem.system.duration } };
 		if (tmpresult.remove) {
 			await tmpitem.delete();
 		} else if (tmpkind != "charm") {
 			await tmpitem.update({ "system.doses": tmpresult.remaining });
 		}
+		if (tmpkind != "charm") { await offerConsumableModifiers(tmpactor, tmpsnapshot); }
 	}
 
 	// @MARKER POISON AGAINST A VICTIM

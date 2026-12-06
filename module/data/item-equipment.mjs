@@ -13,6 +13,7 @@
 //==================================================================================================================
 
 import { undoubleSource } from "./source-fields.mjs";
+import { modifierListField } from "./modifier-fields.mjs";
 
 const fields = foundry.data.fields;
 
@@ -53,6 +54,10 @@ export default class ImagineEquipmentData extends foundry.abstract.TypeDataModel
 			// @MARKER CARRIED STATE
 			location: new fields.StringField({ required: true, initial: "carried",
 			              choices: ["equipped", "carried", "mount", "stash"] }),
+			// @MARKER ITEM MODIFIERS
+			// What this item adds while EQUIPPED: a ring's +5 Magic Resistance, a helm's Perception. The
+			// same rows as the character's own ledger (module/modifier-rules.mjs).
+			modifiers: modifierListField(),
 
 			// @MARKER CLASSIFICATION
 			equipmentType: new fields.StringField({ required: true, initial: "" }),

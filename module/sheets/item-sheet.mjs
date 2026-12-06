@@ -32,6 +32,7 @@ import { applySheetTheme } from "../sheet-theme.mjs";
 import { MAGIC_KINDS, CONSUMABLE_KINDS, LORE_KINDS, POISON_FORMS } from "../lore-rules.mjs";
 import { POISON_TYPES, POISON_POTENCIES } from "../lore-tables.mjs";
 import { getWeaponCustomTags } from "../weapon-custom-rules.mjs";
+import { MODIFIER_TARGETS, newModifier } from "../modifier-rules.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -89,6 +90,7 @@ export class ImagineItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	_onRender(context, options) {
 		super._onRender?.(context, options);
 		applySheetTheme(this.element);
+		this.#bindItemModifiers();
 	}
 
 
@@ -96,14 +98,51 @@ export class ImagineItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		classes: ["imagine", "sheet", "item"],
 		position: { width: 560, height: 520 },
 		window: { resizable: true },
-		form: { submitOnChange: true }
+		form: { submitOnChange: true },
+		actions: {
+			addItemModifier: ImagineItemSheet.#onAddItemModifier,
+			deleteItemModifier: ImagineItemSheet.#onDeleteItemModifier
+		}
 	};
+
+	// @MARKER ITEM MODIFIERS
+	// Weapons, armour and equipment carry a ledger of what they add while equipped (module/modifier-rules.mjs).
+	// Its boxes are written back here, one change at a time, rather than through the form.
+	static async #onAddItemModifier() {
+		var tmplist = [...(this.document.system.modifiers ?? []), newModifier({ name: this.document.name, source: "equipment", kind: "perm" })];
+		await this.document.update({ "system.modifiers": tmplist });
+	}
+
+	static async #onDeleteItemModifier(event, target) {
+		var tmpindex = parseInt(target.closest("[data-index]")?.dataset.index);
+		var tmplist = [...(this.document.system.modifiers ?? [])];
+		tmplist.splice(tmpindex, 1);
+		await this.document.update({ "system.modifiers": tmplist });
+	}
+
+	#bindItemModifiers() {
+		for (const tmpbox of this.element.querySelectorAll(".item-modifiers [data-mod-field]")) {
+			tmpbox.addEventListener("change", async (tmpevent) => {
+				tmpevent.stopPropagation();
+				var tmpindex = parseInt(tmpbox.closest("[data-index]")?.dataset.index);
+				var tmplist = (this.document.system.modifiers ?? []).map(tmpm => ({ ...tmpm }));
+				if (!tmplist[tmpindex]) { return; }
+				var tmpfield = tmpbox.dataset.modField;
+				tmplist[tmpindex][tmpfield] = (tmpfield == "amount") ? (parseInt(tmpbox.value) || 0) : tmpbox.value;
+				await this.document.update({ "system.modifiers": tmplist });
+			});
+		}
+	}
 
 	// This is the function which assembles what every item template renders against.
 	async _prepareContext(options) {
 		var tmpcontext = await super._prepareContext(options);
 		tmpcontext.item = this.document;
 		tmpcontext.system = this.document.system;
+		if (Array.isArray(this.document.system.modifiers)) {
+			tmpcontext.itemModifiers = this.document.system.modifiers.map((tmpm, tmpi) => ({ ...tmpm, index: tmpi,
+				targets: MODIFIER_TARGETS.map(tmpt => ({ ...tmpt, selected: tmpt.key == tmpm.target })) }));
+		}
 
 		// @MARKER UNATTRIBUTED CONTENT
 		// "XXX" is the mark the content build leaves on anything his Master Index does not list,
@@ -252,7 +291,8 @@ export class ImagineEquipmentSheet extends ImagineItemSheet {
 
 	static PARTS = {
 		header: { template: "systems/imagine-rpg/templates/item/item-header.hbs" },
-		body:   { template: "systems/imagine-rpg/templates/item/item-equipment.hbs", scrollable: [""] }
+		body:   { template: "systems/imagine-rpg/templates/item/item-equipment.hbs", scrollable: [""] },
+		modifiers: { template: "systems/imagine-rpg/templates/item/item-modifiers.hbs" }
 	};
 
 	async _prepareContext(options) {
@@ -272,7 +312,8 @@ export class ImagineWeaponSheet extends ImagineItemSheet {
 
 	static PARTS = {
 		header: { template: "systems/imagine-rpg/templates/item/item-header.hbs" },
-		body:   { template: "systems/imagine-rpg/templates/item/item-weapon.hbs", scrollable: [""] }
+		body:   { template: "systems/imagine-rpg/templates/item/item-weapon.hbs", scrollable: [""] },
+		modifiers: { template: "systems/imagine-rpg/templates/item/item-modifiers.hbs" }
 	};
 
 	async _prepareContext(options) {
@@ -499,7 +540,8 @@ export class ImagineArmorSheet extends ImagineItemSheet {
 
 	static PARTS = {
 		header: { template: "systems/imagine-rpg/templates/item/item-header.hbs" },
-		body:   { template: "systems/imagine-rpg/templates/item/item-armor.hbs", scrollable: [""] }
+		body:   { template: "systems/imagine-rpg/templates/item/item-armor.hbs", scrollable: [""] },
+		modifiers: { template: "systems/imagine-rpg/templates/item/item-modifiers.hbs" }
 	};
 
 	// This is the function which lays the nineteen coverage locations out as rows -- one input for

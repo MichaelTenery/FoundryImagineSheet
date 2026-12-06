@@ -1,0 +1,18 @@
+{{!--
+	What this item adds while EQUIPPED (module/modifier-rules.mjs). The boxes carry no name: each change is
+	written back by the sheet (ImagineItemSheet, @MARKER ITEM MODIFIERS), so the form submit never sees them.
+--}}
+<section class="item-modifiers">
+	<h3>Modifiers while equipped
+		<button type="button" data-action="addItemModifier" data-tooltip="Add a modifier"><i class="fas fa-plus"></i></button></h3>
+	{{#each itemModifiers as |m|}}
+	<div class="mod-row" data-index="{{m.index}}">
+		<input type="text" data-mod-field="name" value="{{m.name}}" placeholder="name">
+		<select data-mod-field="target">{{#each m.targets as |t|}}<option value="{{t.key}}" {{#if t.selected}}selected{{/if}}>{{t.group}}: {{t.label}}</option>{{/each}}</select>
+		<input type="number" data-mod-field="amount" value="{{m.amount}}" style="width:4em">
+		<button type="button" data-action="deleteItemModifier" data-tooltip="Remove"><i class="fas fa-trash"></i></button>
+	</div>
+	{{else}}
+	<p class="hint">None. A ring of +5 Magic Resistance, a helm of Perception: add it here, then equip the item.</p>
+	{{/each}}
+</section>

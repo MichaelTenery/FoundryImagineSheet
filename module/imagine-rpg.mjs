@@ -49,6 +49,7 @@ import ImagineLevelUp from "./apps/level-up.mjs";
 import ImagineSituationalMods from "./apps/situational-mods.mjs";
 import ImagineBrawling from "./apps/brawling.mjs";
 import ImagineTempModifiers from "./apps/temp-modifiers.mjs";
+import ImagineModifiers, { expireModifiers, promptAddModifiers } from "./apps/modifiers.mjs";
 import ImagineSkillTraining from "./apps/skill-training.mjs";
 import ImaginePowers from "./apps/powers.mjs";
 import ImagineGmTools from "./apps/gm-tools.mjs";
@@ -373,6 +374,13 @@ Hooks.once("init", function () {
 		// resistances, movement, combat, equipment, fatigue, berserking and non-skill evokes. Also on the Updater.
 		//     game.imagine.tempModifiers(actor)
 		tempModifiers: (tmpactor) => ImagineTempModifiers.open(tmpactor),
+		// @MARKER MODIFIERS
+		// The ledger of bonuses with their sources and durations (module/apps/modifiers.mjs). Also the sheet
+		// header's Modifiers button.
+		//     game.imagine.modifiers(actor)
+		//     game.imagine.addModifier(actor, [{ name, source, kind, target, amount, duration }])
+		modifiers: (tmpactor) => ImagineModifiers.open(tmpactor),
+		addModifier: (tmpactor, tmprows) => promptAddModifiers(tmpactor, tmprows),
 		// @MARKER SKILL TRAINING
 		// His Updater's Add Racial/Social Skill and Train Up Racial/Social Skill panels, one window each.
 		//     game.imagine.addSkill(actor, "racial" | "social")
@@ -733,3 +741,8 @@ Hooks.once("ready", async function () {
 
 // @MARKER ADD NEW sheet specific functions HERE
 // @END (CODE)
+
+// @MARKER MODIFIER EXPIRY
+// Temporary modifiers given a time come off as the world clock passes it (module/apps/modifiers.mjs). Only the
+// active Game Master's client acts, so each comes off once.
+Hooks.on("updateWorldTime", (tmpworldtime) => { expireModifiers(tmpworldtime); });

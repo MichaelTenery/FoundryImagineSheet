@@ -41,6 +41,8 @@ import { getEquippedArmorSet, isConfigLearned, applyArmorSkills, ARMOR_KNOWLEDGE
          ARMOR_PENALTY_SKILLS, describeArmorSkillsLine } from "../armor-know-rules.mjs";
 import { CASTING_SKILLS } from "../lore-tables.mjs";
 import { getRacialCombatMods } from "../combat/racial-combat-rules.mjs";
+import { modifierListField } from "./modifier-fields.mjs";
+import { collectModifiers, sumModifiers, getModifierTotal } from "../modifier-rules.mjs";
 
 const fields = foundry.data.fields;
 
@@ -479,6 +481,11 @@ export default class ImagineCharacterData extends foundry.abstract.TypeDataModel
 				})
 			}),
 
+			// @MARKER MODIFIER LEDGER
+			// Every bonus with where it came from and how long it lasts (module/modifier-rules.mjs). Added ON
+			// TOP of his permMod/tempMod boxes and his Temporary Modifiers panel, never written into them.
+			modifiers: modifierListField(),
+
 			// @MARKER TEMPORARY MODIFIERS
 			// What his "Add/Remove Temporary Modifiers" panel holds that has no slot of its own elsewhere
 			// (module/temp-mods-rules.mjs has the table of where every modifier lives; module/apps/
@@ -681,11 +688,19 @@ export default class ImagineCharacterData extends foundry.abstract.TypeDataModel
 		// with it.
 		var tmpracemods = this.raceItem ? this.raceItem.system.attributeMods : null;
 
+		// @MARKER APPLY LEDGER
+		// The ledger is totalled once, here, and read by every step below (module/modifier-rules.mjs).
+		// Equipped items' modifiers count; carried, mounted and stashed ones do not.
+		this.modifierTotals = sumModifiers(collectModifiers(this.modifiers,
+			(this.parent?.items ?? []).filter(tmpi => Array.isArray(tmpi.system?.modifiers) && tmpi.system.modifiers.length)
+				.map(tmpi => ({ name: tmpi.name, location: tmpi.system.location, modifiers: tmpi.system.modifiers }))));
+
 		for (const tmpkey of Object.keys(this.attributes)) {
 			var tmpattrib = this.attributes[tmpkey];
 			var tmpracemod = (tmpracemods && tmpracemods[tmpkey]) ? tmpracemods[tmpkey] : 0;
 			tmpattrib.raceMod = tmpracemod;
-			tmpattrib.value = tmpattrib.rating + tmpracemod + tmpattrib.permMod + tmpattrib.tempMod;
+			tmpattrib.ledgerMod = getModifierTotal(this.modifierTotals, "attr." + tmpkey);
+			tmpattrib.value = tmpattrib.rating + tmpracemod + tmpattrib.permMod + tmpattrib.tempMod + tmpattrib.ledgerMod;
 		}
 
 		// @MARKER CHANGELING FORM
@@ -1079,19 +1094,22 @@ export default class ImagineCharacterData extends foundry.abstract.TypeDataModel
 
 		this.combat.initiativeMod = getInitiativeModifier(
 			tmpaglmods.initiativeAdjust, tmpintmods.initiativeAdjust,
-			tmparmorinit + (parseInt(this.combat.initiativeMisc) || 0) + tmpracial.initiative);
+			tmparmorinit + (parseInt(this.combat.initiativeMisc) || 0) + tmpracial.initiative
+			+ getModifierTotal(this.modifierTotals, "combat.init"));
 
 		// Added to anyone's attack roll against this character. Lower is better for them.
 		this.combat.defensiveAdjust = (parseInt(tmpaglmods.defensiveAdjust) || 0)
-		                            + tmparmordef + (parseInt(this.combat.defenseMisc) || 0) + tmpracial.defense;
+		                            + tmparmordef + (parseInt(this.combat.defenseMisc) || 0) + tmpracial.defense
+		                            + getModifierTotal(this.modifierTotals, "combat.defense");
 
 		// Added to every weapon's speed: Strength, Agility, then armour.
 		this.combat.weaponSpeedMod = (parseInt(tmpstrmods.weaponSpeed) || 0)
 		                           + (parseInt(tmpaglmods.weaponSpeed) || 0) + tmparmorspeed;
 
-		this.combat.meleeAttack   = parseInt(tmpstrmods.meleeAttack) || 0;
-		this.combat.meleeDamage   = parseInt(tmpstrmods.meleeDamage) || 0;
-		this.combat.missileAttack = parseInt(tmpaglmods.missileAttack) || 0;
+		// The ledger's combat rows ride on the Strength and Agility figures every attack already reads.
+		this.combat.meleeAttack   = (parseInt(tmpstrmods.meleeAttack) || 0) + getModifierTotal(this.modifierTotals, "combat.melee");
+		this.combat.meleeDamage   = (parseInt(tmpstrmods.meleeDamage) || 0) + getModifierTotal(this.modifierTotals, "combat.damage");
+		this.combat.missileAttack = (parseInt(tmpaglmods.missileAttack) || 0) + getModifierTotal(this.modifierTotals, "combat.missile");
 		this.combat.armorSkillPenalty = tmparmorskills;
 		// The armour's share of each standing figure on its own, for the Combat tab's modifiers table
 		// (module/combat-panel-view.mjs), which shows his STR / AGL / INT / Armor columns apart. Already
@@ -1749,7 +1767,8 @@ export default class ImagineCharacterData extends foundry.abstract.TypeDataModel
 		var tmpbase = parseInt(((tmpvalue1 + tmpvalue2 + tmpvalue3) / 3) + 0.99) || 0;
 
 		tmpchar.base = tmpbase;
-		tmpchar.value = tmpbase + tmpchar.titleBonus + tmpchar.raceMod + tmpchar.permMod + tmpchar.tempMod;
+		tmpchar.ledgerMod = getModifierTotal(this.modifierTotals, "char." + tmpname);
+		tmpchar.value = tmpbase + tmpchar.titleBonus + tmpchar.raceMod + tmpchar.permMod + tmpchar.tempMod + tmpchar.ledgerMod;
 	}
 
 	// This is the function which resolves the five resistance tracks. Each has a base drawn
@@ -1792,7 +1811,8 @@ export default class ImagineCharacterData extends foundry.abstract.TypeDataModel
 
 		tmpresist.base = parseInt(tmpbase) || 0;
 		tmpresist.raceMod = tmpracemod;
-		tmpresist.value = tmpresist.immune ? null : tmpresist.base + tmpracemod + tmpresist.misc;
+		tmpresist.ledgerMod = getModifierTotal(this.modifierTotals, "res." + tmpname);
+		tmpresist.value = tmpresist.immune ? null : tmpresist.base + tmpracemod + tmpresist.misc + tmpresist.ledgerMod;
 	}
 
 	// @MARKER LANGUAGE ALLOWANCE
@@ -2060,6 +2080,10 @@ export default class ImagineCharacterData extends foundry.abstract.TypeDataModel
 			// The Skills box of the Temporary Modifiers panel, fatigue and mental fatigue: a percentage on every
 			// skill (combat.tempSkillMod, worked out in _prepareCombat).
 			var tmptempskill = parseInt(this.combat.tempSkillMod) || 0;
+			// And the ledger's: every skill, then this one by name (module/modifier-rules.mjs).
+			tmpskill.ledgerMod = getModifierTotal(this.modifierTotals, "skill.all")
+			                   + getModifierTotal(this.modifierTotals, "skill:" + tmpitem.name);
+			tmptempskill += tmpskill.ledgerMod;
 			if (tmpskill.isCommon) {
 				tmpskill.totalChance = tmpskill.baseChance + tmpskill.misc + tmptempskill;
 			} else {

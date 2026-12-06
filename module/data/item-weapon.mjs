@@ -15,6 +15,8 @@
 
 import { undoubleSource } from "./source-fields.mjs";
 
+import { modifierListField } from "./modifier-fields.mjs";
+
 const fields = foundry.data.fields;
 
 	// This is the function which builds one attack mode. available is false where the source
@@ -130,6 +132,10 @@ export default class ImagineWeaponData extends foundry.abstract.TypeDataModel {
 			// encumbrance.
 			location:  new fields.StringField({ required: true, initial: "carried",
 			               choices: ["equipped", "carried", "mount", "stash"] }),
+			// @MARKER ITEM MODIFIERS
+			// What this item adds while EQUIPPED: a ring's +5 Magic Resistance, a helm's Perception. The
+			// same rows as the character's own ledger (module/modifier-rules.mjs).
+			modifiers: modifierListField(),
 			quantity:  new fields.NumberField({ required: true, integer: true, initial: 1, min: 0 }),
 
 			// @MARKER WHICH HAND

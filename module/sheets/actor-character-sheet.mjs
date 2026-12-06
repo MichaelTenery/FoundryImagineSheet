@@ -131,6 +131,7 @@ export default class ImagineCharacterSheet extends HandlebarsApplicationMixin(Ac
 			stepClassTitle: ImagineCharacterSheet.#onStepClassTitle,
 			openLevelUp: ImagineCharacterSheet.#onOpenLevelUp,
 			openUpdater: ImagineCharacterSheet.#onOpenUpdater,
+			openModifiers: ImagineCharacterSheet.#onOpenModifiers,
 			openSituation: ImagineCharacterSheet.#onOpenSituation,
 			clearSituation: ImagineCharacterSheet.#onClearSituation,
 			openBrawling: ImagineCharacterSheet.#onOpenBrawling,
@@ -1025,6 +1026,9 @@ export default class ImagineCharacterSheet extends HandlebarsApplicationMixin(Ac
 	#magicItem(target) {
 		return this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId ?? target.dataset.itemId);
 	}
+
+	// @MARKER MODIFIERS
+	static #onOpenModifiers() { game.imagine?.modifiers?.(this.document); }
 
 	static async #onUseConsumable(event, target) {
 		var tmpitem = this.#magicItem(target);
