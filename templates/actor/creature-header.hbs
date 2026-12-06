@@ -105,6 +105,11 @@
 			<span class="value">{{system.characteristics.fortune.value}}%</span>
 			<button type="button" class="char-roll" data-action="rollCharacteristic" data-characteristic="fortune" data-tooltip="Roll Fortune &mdash; shift-click for a modifier">Roll</button>
 		</div>
+		<div class="char-box">
+			<label>Modifiers</label>
+			<span class="value">{{system.modifiers.length}}</span>
+			<button type="button" class="char-roll" data-action="openModifiers" data-tooltip="Temporary and permanent modifiers on this creature">Open</button>
+		</div>
 	</div>
 </header>
 {{/if}}

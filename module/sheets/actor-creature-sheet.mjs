@@ -105,6 +105,7 @@ export default class ImagineCreatureSheet extends HandlebarsApplicationMixin(Act
 		form: { submitOnChange: true },
 		actions: {
 			rollAttributeSave: ImagineCreatureSheet.#onRollAttributeSave,
+			openModifiers: ImagineCreatureSheet.#onOpenModifiers,
 			rollResistance: ImagineCreatureSheet.#onRollResistance,
 			rollCharacteristic: ImagineCreatureSheet.#onRollCharacteristic,
 			rollCreatureSkill: ImagineCreatureSheet.#onRollCreatureSkill,
@@ -523,6 +524,9 @@ export default class ImagineCreatureSheet extends HandlebarsApplicationMixin(Act
 	// succeeds on a percentile roll at or under the chance, and succeeding by half or better is
 	// a distinct and better result, which is how his sheet reports it. One reader for both sheets
 	// (resolveAttributeSave, skills-rules.mjs), so the two cannot drift apart.
+	// @MARKER MODIFIERS
+	static #onOpenModifiers() { game.imagine?.modifiers?.(this.document); }
+
 	static async #onRollAttributeSave(event, target) {
 		var tmpkey = target.dataset.attribute;
 		var tmpattrib = this.document.system.attributes[tmpkey];

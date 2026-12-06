@@ -44,6 +44,7 @@ export default class ImagineCreatureGenerator extends HandlebarsApplicationMixin
 		form: { handler: ImagineCreatureGenerator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
 		actions: {
 			nextStep:          ImagineCreatureGenerator.#onNextStep,
+			rollRest:          ImagineCreatureGenerator.#onRollRest,
 			previousStep:      ImagineCreatureGenerator.#onPreviousStep,
 			goToStep:          ImagineCreatureGenerator.#onGoToStep,
 			rollBaseWeight:    ImagineCreatureGenerator.#onRollBaseWeight,
@@ -249,6 +250,37 @@ export default class ImagineCreatureGenerator extends HandlebarsApplicationMixin
 		var tmpblocker = checkStep(this.#state, deriveCreatureDesign(this.#state, this.#content));
 		if (tmpblocker) { ui.notifications.warn(tmpblocker); this.render(); return; }
 		this.#state.step = Math.min(this.#state.step + 1, STEPS.length - 1);
+		this.render();
+	}
+
+	// @MARKER ROLL THE REST
+	// Asked for with the Quick NPC (2026-12): a Game Master who knows the concept and the body wants the
+	// rest decided. Rolls whatever is still on "the book's average" -- base weight, Endurance, every
+	// attribute from its band -- as the step buttons would, then goes to Review, where everything can still
+	// be changed by going back. Nothing already rolled or typed is touched.
+	static async #onRollRest(event, target) {
+		this.#captureForm();
+		var tmpblocker = checkStep(this.#state, deriveCreatureDesign(this.#state, this.#content));
+		if (tmpblocker && this.#state.step == 0) { ui.notifications.warn(tmpblocker); this.render(); return; }
+		var tmplines = [];
+		var tmprow = deriveCreatureDesign(this.#state, this.#content).baseWeightRow;
+		if (this.#state.baseWeight === null && tmprow?.dice) {
+			this.#state.baseWeight = rollDice(tmprow.dice, ImagineCreatureGenerator.#die);
+			this.#state.baseWeightNote = `rolled ${tmprow.dice}`;
+			tmplines.push(`Base weight ${this.#state.baseWeight} lb (${tmprow.dice})`);
+		}
+		if (this.#state.endurance === null) {
+			var tmpdice = enduranceDiceFor(this.#state, this.#content);
+			this.#state.endurance = rollDice(tmpdice, ImagineCreatureGenerator.#die);
+			this.#state.enduranceNote = `rolled ${tmpdice}`;
+			tmplines.push(`Endurance ${this.#state.endurance} (${tmpdice})`);
+		}
+		if (!Object.keys(this.#state.ratings ?? {}).length) {
+			this.#state.ratings = rollAllAttributes(this.#state, this.#content, ImagineCreatureGenerator.#die);
+			tmplines.push(Object.entries(this.#state.ratings).map(([tmpkey, tmpvalue]) => `${tmpkey.toUpperCase()} ${tmpvalue}`).join(", "));
+		}
+		if (tmplines.length) { await ImagineCreatureGenerator.#say(this.#state.name, tmplines.join("<br>")); }
+		this.#state.step = STEPS.length - 1;
 		this.render();
 	}
 
