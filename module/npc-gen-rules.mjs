@@ -22,6 +22,7 @@ import { rollPhysique } from "./physique-rules.mjs";
 import { getSocialSkillRaceMod } from "./social-skill-rules.mjs";
 import { isClassBlockedForRaces } from "./race-rules.mjs";
 import { getWholeCareerRows } from "./class-rules.mjs";
+import { getAlignmentChoicesForClasses } from "./alignment-rules.mjs";
 
 	// How many times the attributes are re-rolled looking for a set the class will take. A Paladin's
 	// requirements are steep; past this the class is taken with the override, and the Game Master is told.
@@ -97,8 +98,11 @@ import { getWholeCareerRows } from "./class-rules.mjs";
 			var tmpbaseof = (tmpd) => tmpd?.system?.baseClass || tmpd?.name || "";
 			var tmpseconds = tmpclasses.filter(tmpn => {
 				var tmpd = (tmpcontent.classes ?? []).find(tmpc => tmpc.name == tmpn);
+				// ...and one the first class shares an alignment with (getAlignmentChoicesForClasses, "empty")
 				return tmpd && !tmpd.system?.nonClassed && !tmpfirst?.system?.nonClassed
-					&& tmpn != tmpstate.className && tmpbaseof(tmpd) != tmpbaseof(tmpfirst);
+					&& tmpn != tmpstate.className && tmpbaseof(tmpd) != tmpbaseof(tmpfirst)
+					&& !getAlignmentChoicesForClasses([tmpfirst?.system?.requirements?.alignment ?? "",
+						tmpd.system?.requirements?.alignment ?? ""], tmpoptions?.customAlignments ?? null).empty;
 			});
 			tmpstate.dualClass = !tmpfirst?.system?.nonClassed;
 			tmpstate.className2 = tmpstate.dualClass ? (tmprequest.className2 || tmpPick(tmpseconds, tmproll)) : "";

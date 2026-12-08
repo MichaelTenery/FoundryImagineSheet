@@ -7177,6 +7177,12 @@ freshly made dual-class character opens with nothing over.
   titles first and the second class first at a tie, until the careers fit. A dual NPC is raised to its title with both
   classes advancing together (class `title` 0 follows the character's), the "advances at the same time" case of
   rule 7.
+- **Two classes may share no alignment.** In his lists that is 116 pairings of requirement strings, for example No Evil
+  with Any Evil. `getAlignmentChoicesForClasses` reports such a pair as `empty`. The Class step now says so as a dual
+  issue under the override, so the player isn't left at Details with nothing to pick. Create NPC rolls its "Any" second
+  class only from classes that share an alignment with the first.
+- **Endurance (rule 7) is not doubled.** It was checked: the first-title Endurance comes from the race (once), and each
+  title's rolled `titleBonus` is stored on the character (once per title, not per class).
 - **Not done (Sonnet note).** `identity.classSlotsNeeded` on the sheet still sums the two classes rather than using
   the shared-name rule; no reader shows it, and `classUsed` is right. Experience is not split per class; that is the
   sheet's existing state, untouched.

@@ -73,6 +73,16 @@ let dr = N.buildNpcState({ dualClass: true }, content, die);
 truthy("a random dual class picks a different second class", !!dr.state.className2 && dr.state.className2 != dr.state.className
 	|| !dr.state.dualClass, `${dr.state.className}/${dr.state.className2}`);
 
+// a random second class always shares an alignment with the first
+const { getAlignmentChoicesForClasses } = await import("../module/alignment-rules.mjs");
+let clashes = 0;
+for (let i = 0; i < 20; i++) {
+	const r = N.buildNpcState({ className: "Bard", dualClass: true }, content, die);
+	const req = (n) => content.classes.find(c => c.name == n)?.system?.requirements?.alignment ?? "";
+	if (r.state.className2 && getAlignmentChoicesForClasses([req("Bard"), req(r.state.className2)], null).empty) { clashes++; }
+}
+check("20 random second classes for a Bard: none without a shared alignment", clashes, 0);
+
 // --- the class list follows the race --------------------------------------------------------------------
 truthy("classes listed for a race", N.listNpcClasses(content, human).length > 5);
 

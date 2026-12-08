@@ -85,6 +85,12 @@ check("two paths of one class are refused, not overridable",
 const gme = stateFor(15, { dualClass: true, className2: "GME" });
 check("a GME cannot be half of one", V.checkStep({ ...gme, override: true }, derive(gme)).includes("non-classed"), true);
 
+// two classes with no alignment in common (a No Evil class with an Any Evil one): said at the Class step
+const clash = stateFor(15, { className: "Bard", dualClass: true, className2: "Priest(Dark)" });
+check("a pair sharing no alignment is named at the Class step",
+	derive(clash).classIssues.some(i => i.startsWith("Bard and Priest(Dark) share no alignment")), true);
+check("(Acrobat and Archer share one)", dd.classIssues.some(i => i.includes("share no alignment")), false);
+
 // --- the second-class list ----------------------------------------------------------------------
 const dv = view(ok);
 const names2 = dv.dualClass.options.map(o => o.value);

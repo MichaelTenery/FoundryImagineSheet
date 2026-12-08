@@ -314,6 +314,15 @@ import {
 		var tmpAlignmentChoices = getAlignmentChoicesForClasses(
 			[tmpClass, tmpClass2].filter(tmpDoc => tmpDoc).map(tmpDoc => tmpDoc.system?.requirements?.alignment ?? ""),
 			tmpCustomAlignments);
+		// @MARKER DUAL CLASS
+		// Two classes may share no alignment at all (a No Evil class with an Evil one: 116 such pairings in
+		// his lists). Said at the Class step, where the pair is chosen, under the same override, rather
+		// than met at Details with nothing left to pick. getAlignmentChoicesForClasses's own "empty"
+		// (only Insane, which every list has, or no tendency).
+		if (tmpClass2 && tmpAlignmentChoices.empty) {
+			tmpClassIssues.push(`${tmpClass.name} and ${tmpClass2.name} share no alignment `
+				+ `(${tmpClass.system?.requirements?.alignment || "Any"} / ${tmpClass2.system?.requirements?.alignment || "Any"}).`);
+		}
 		var tmpAlignmentAllowed = !tmpState.alignment || tmpAlignmentChoices.alignments.includes(tmpState.alignment);
 		var tmpTendencyAllowed = !tmpState.tendencies || tmpAlignmentChoices.tendencies.includes(tmpState.tendencies);
 
