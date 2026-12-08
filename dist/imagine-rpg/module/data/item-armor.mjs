@@ -19,6 +19,8 @@
 //     free layer above or below armour
 //==================================================================================================================
 
+import { modifierListField } from "./modifier-fields.mjs";
+
 const fields = foundry.data.fields;
 
 	// This is the function which builds the armour value for one body location.
@@ -137,6 +139,10 @@ export default class ImagineArmorData extends foundry.abstract.TypeDataModel {
 			layer:    new fields.NumberField({ required: true, integer: true, initial: 1, min: 0, max: 4 }),
 			location: new fields.StringField({ required: true, initial: "carried",
 			              choices: ["equipped", "carried", "mount", "stash"] }),
+			// @MARKER ITEM MODIFIERS
+			// What this item adds while EQUIPPED: a ring's +5 Magic Resistance, a helm's Perception. The
+			// same rows as the character's own ledger (module/modifier-rules.mjs).
+			modifiers: modifierListField(),
 			quantity: new fields.NumberField({ required: true, integer: true, initial: 1, min: 0 }),
 
 			// His getItemWeight (sheet-worker.js:81979-81990) reads a bracketed quality tag out

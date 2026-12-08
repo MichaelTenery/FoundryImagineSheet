@@ -181,6 +181,26 @@ export default class ImagineCharacterGenerator extends HandlebarsApplicationMixi
 			tmpstate.socialSkillNames = getRequiredSocialSkillNames(
 				(this.#content?.classes ?? []).find(tmpdoc => tmpdoc.name == (tmpdata.className ?? "")));
 		}
+		// @MARKER DUAL CLASS
+		// What the form says first, then the clears, so a clear is not undone by the same form: the tick
+		// off empties the second class; a first class made the same as the second empties the second.
+		// The second class's rows given up belong to that class, so a different second class starts them
+		// clean and adds its Required social skills to what is ticked. A first class changed (the block
+		// above set socialSkillNames to its Required alone) gets a kept second class's Required back.
+		var tmpold2 = tmpstate.className2 ?? "";
+		var tmpfirstchanged = "className" in tmpdata && (tmpdata.className ?? "") !== tmpstate.className;
+		var tmpnewfirst = ("className" in tmpdata) ? (tmpdata.className ?? "") : tmpstate.className;
+		if ("dualClass" in tmpdata) { tmpstate.dualClass = tmpdata.dualClass === true; }
+		if ("className2" in tmpdata) { tmpstate.className2 = tmpdata.className2 ?? ""; }
+		if (!tmpstate.dualClass) { tmpstate.className2 = ""; }
+		if (tmpstate.className2 && tmpstate.className2 == tmpnewfirst) { tmpstate.className2 = ""; }
+		if (tmpstate.className2 != tmpold2) { tmpstate.removedClassSkills2 = []; }
+		if (tmpstate.className2 && (tmpstate.className2 != tmpold2 || tmpfirstchanged)) {
+			var tmpdoc2 = (this.#content?.classes ?? []).find(tmpdoc => tmpdoc.name == tmpstate.className2);
+			for (const tmpname of getRequiredSocialSkillNames(tmpdoc2)) {
+				if (!tmpstate.socialSkillNames.includes(tmpname)) { tmpstate.socialSkillNames.push(tmpname); }
+			}
+		}
 		for (const tmpkey of ["name", "gender", "charType", "race1", "race2", "className", "chosenAttackSkill",
 		                      "handedness", "frame", "hair", "eyes", "skin", "alignment", "tendencies"]) {
 			if (tmpkey in tmpdata) { tmpstate[tmpkey] = tmpdata[tmpkey] ?? ""; }
@@ -281,6 +301,11 @@ export default class ImagineCharacterGenerator extends HandlebarsApplicationMixi
 			// The class rows given up, "title|name". Only the rows drawn with a box are read, so a row the
 			// table no longer offers one for (a class changed, a row swapped) simply drops out.
 			tmpstate.removedClassSkills = [...this.element.querySelectorAll("input[name='classRemovePick']:checked")].map(tmpbox => {
+				var tmpparts = tmpbox.value.split("|");
+				return { title: parseInt(tmpparts[0]) || 0, name: tmpparts.slice(1).join("|") };
+			});
+			// @MARKER DUAL CLASS -- the second class's rows, under their own name
+			tmpstate.removedClassSkills2 = [...this.element.querySelectorAll("input[name='classRemovePick2']:checked")].map(tmpbox => {
 				var tmpparts = tmpbox.value.split("|");
 				return { title: parseInt(tmpparts[0]) || 0, name: tmpparts.slice(1).join("|") };
 			});

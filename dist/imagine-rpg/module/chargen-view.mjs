@@ -37,7 +37,7 @@ import { getStartingFortune, rollStartingMoney, describeStartingMoney,
 import { getSocialModRaceName, getSocialSkillRaceMod } from "./social-skill-rules.mjs";
 import { getAlignmentChoicesForClasses, buildAlignmentSelectOptions, getAlignmentDescription, getTendencyDescription,
 	ALIGNMENT_NOT_APPLICABLE } from "./alignment-rules.mjs";
-import { applyClassSkillEdits, countClassSlotsNeeded, getWholeCareerRows, getSwapOutCandidates, getSwapInCandidates,
+import { applyClassSkillEdits, countClassSlotsNeeded, countClassSlotsNeededAcross, getWholeCareerRows, getSwapOutCandidates, getSwapInCandidates,
 	checkClassSkillSwaps, describeSwapAdvice, CLASS_SKILL_SWAP_LIMIT } from "./class-rules.mjs";
 import { SLOT_TRANSFERS, getSlotAllowance } from "./skills-rules.mjs";
 import {
@@ -120,6 +120,12 @@ import {
 			// The Master's Manual's swaps (MM p.55), [{ title, out, in }], at most three -- offered only
 			// while the world's "Allow Master's Manual class customization" setting is on.
 			classSkillSwaps: [],
+			// @MARKER DUAL CLASS
+			// Player's Guide "Dual Class Characters" (p.45-46): the tick, the second class, and the rows of
+			// the second class's career given up (PG rule 5, "a skill may be discarded ... to leave room for
+			// future skills"), kept apart from the first class's because each class item carries its own.
+			// His sheet has no second class at all; this follows the port's character sheet, which does.
+			dualClass: false, className2: "", removedClassSkills2: [],
 			wealth: { copper: 0, silver: 0, gold: 0, platinum: 0 },
 			// @MARKER STARTING MONEY
 			// The last starting-money roll, whole -- see module/starting-money.mjs and
@@ -255,6 +261,49 @@ import {
 			: (tmpClass?.system ?? null);
 		var tmpClassSkills = (tmpClass && !tmpNonClassed) ? getStartingClassSkills(tmpEditedSystem, tmpCannotCast) : [];
 
+		// @MARKER DUAL CLASS
+		// Player's Guide "Dual Class Characters" (p.45-46). Requirements 1 and 2: Knowledge 15, and the
+		// attribute and racial requirements of BOTH classes -- the second class is checked exactly as the
+		// first is (checkClassQualification), and every shortfall joins classIssues, so the one override
+		// tick ("the decision must be supported by the Game Master") covers both. A GME cannot be one half,
+		// and a class cannot be paired with itself or another path of itself; those are not overridable
+		// and are refused in checkStep (dualRefusal).
+		//
+		// The second class's career is edited on its own (removedClassSkills2, PG rule 5); the MM p.55
+		// swaps stay the first class's alone. Its first-title skills join the first class's, a name on
+		// both lists once -- as the sheet grants it (_prepareSkillSlotStatus, "one skill when granted").
+		var tmpIsDual = !!tmpState.dualClass && !!tmpClass && !tmpNonClassed;
+		var tmpClass2 = tmpIsDual ? tmpFind(tmpContent.classes, tmpState.className2) : null;
+		var tmpDualRefusal = "";
+		var tmpDualIssues = [];
+		var tmpEditedList2 = null;
+		var tmpEditedSystem2 = null;
+		if (tmpClass2) {
+			var tmpBase1 = tmpClass.system?.baseClass || tmpClass.name;
+			var tmpBase2 = tmpClass2.system?.baseClass || tmpClass2.name;
+			if (tmpClass2.system?.nonClassed) {
+				tmpDualRefusal = `A ${tmpClass2.name} is non-classed and cannot be half of a dual class.`;
+			} else if (tmpClass2.name == tmpClass.name || tmpBase1 == tmpBase2) {
+				tmpDualRefusal = `${tmpClass2.name} is the same class as ${tmpClass.name}; choose a different second class.`;
+			}
+			var tmpBlocked2 = isClassBlockedForRaces(tmpClass2.system.blockedRaces, tmpRaceNames);
+			tmpDualIssues = checkClassQualification(tmpClass2.system, tmpFinals, tmpRaceNames, tmpBlocked2)
+				.map(tmpIssue => `${tmpClass2.name}: ${tmpIssue}`);
+			tmpEditedList2 = applyClassSkillEdits(tmpClass2.system, [], tmpState.removedClassSkills2 ?? []);
+			tmpEditedSystem2 = { ...tmpClass2.system,
+				advancement: { ...(tmpClass2.system?.advancement ?? {}), classSkillList: tmpEditedList2 } };
+			for (const tmpSkill of getStartingClassSkills(tmpEditedSystem2, tmpCannotCast)) {
+				var tmpHave = tmpClassSkills.find(tmpOld => tmpOld.name == tmpSkill.name);
+				if (tmpHave) { tmpHave.core = tmpHave.core || tmpSkill.core; }
+				else { tmpClassSkills.push(tmpSkill); }
+			}
+		}
+		if (tmpIsDual) {
+			var tmpKnw = parseInt(tmpFinals.knw?.final) || 0;
+			if (tmpKnw < 15) { tmpDualIssues.unshift(`Dual class needs Knowledge 15; this character has ${tmpKnw}.`); }
+			tmpClassIssues = tmpClassIssues.map(tmpIssue => `${tmpClass.name}: ${tmpIssue}`).concat(tmpDualIssues);
+		}
+
 		// @MARKER ALIGNMENT
 		// What the class allows -- module/alignment-rules.mjs, his step-7 dropdowns (HTML 45293-45833) --
 		// with the Game Master's custom alignments and tendencies, which the window reads from the
@@ -263,7 +312,17 @@ import {
 		// so a dual class, when the generator has one, needs no change here. No class yet is his full list.
 		var tmpCustomAlignments = tmpOptions?.customAlignments ?? null;
 		var tmpAlignmentChoices = getAlignmentChoicesForClasses(
-			tmpClass ? [tmpClass.system?.requirements?.alignment ?? ""] : [], tmpCustomAlignments);
+			[tmpClass, tmpClass2].filter(tmpDoc => tmpDoc).map(tmpDoc => tmpDoc.system?.requirements?.alignment ?? ""),
+			tmpCustomAlignments);
+		// @MARKER DUAL CLASS
+		// Two classes may share no alignment at all (a No Evil class with an Evil one: 116 such pairings in
+		// his lists). Said at the Class step, where the pair is chosen, under the same override, rather
+		// than met at Details with nothing left to pick. getAlignmentChoicesForClasses's own "empty"
+		// (only Insane, which every list has, or no tendency).
+		if (tmpClass2 && tmpAlignmentChoices.empty) {
+			tmpClassIssues.push(`${tmpClass.name} and ${tmpClass2.name} share no alignment `
+				+ `(${tmpClass.system?.requirements?.alignment || "Any"} / ${tmpClass2.system?.requirements?.alignment || "Any"}).`);
+		}
 		var tmpAlignmentAllowed = !tmpState.alignment || tmpAlignmentChoices.alignments.includes(tmpState.alignment);
 		var tmpTendencyAllowed = !tmpState.tendencies || tmpAlignmentChoices.tendencies.includes(tmpState.tendencies);
 
@@ -281,6 +340,25 @@ import {
 			upToSource:  tmpSocialSource?.upToSource ?? "",
 			anyList:     !!tmpSocialSource?.anyList || tmpNonClassed
 		};
+		// @MARKER DUAL CLASS
+		// PG rule 2, "the character chooses social skills for both classes": both Required lists and both
+		// Recommended lists, and the two "up to N" added together -- no count at all if either class has
+		// none. The book says no more than that; this is the port's reading (DECISIONS 2026-12-08).
+		if (tmpClass2) {
+			var tmpSocial2 = tmpClass2.system?.socialSkills ?? null;
+			var tmpAny2 = !!tmpSocial2?.anyList;
+			for (const tmpName of (tmpAny2 ? [] : (tmpSocial2?.required ?? []))) {
+				if (!tmpClassSocial.required.includes(tmpName)) { tmpClassSocial.required.push(tmpName); }
+			}
+			for (const tmpName of (tmpAny2 ? [] : (tmpSocial2?.recommended ?? []))) {
+				if (!tmpClassSocial.recommended.includes(tmpName)) { tmpClassSocial.recommended.push(tmpName); }
+			}
+			var tmpUpTo2 = (tmpSocial2?.upTo === null || tmpSocial2?.upTo === undefined || tmpSocial2?.upTo === "")
+				? null : (parseInt(tmpSocial2.upTo) || 0);
+			tmpClassSocial.upTo = (tmpClassSocial.upTo === null || tmpUpTo2 === null) ? null : tmpClassSocial.upTo + tmpUpTo2;
+			tmpClassSocial.upToSource = [tmpClassSocial.upToSource, tmpSocial2?.upToSource ?? ""].filter(tmpS => tmpS).join("; ");
+			tmpClassSocial.anyList = tmpClassSocial.anyList || tmpAny2;
+		}
 		// The Required ones this character CAN take: a skill the campaign has switched off, or one the
 		// first race is BLOCKED from (his race table), cannot be demanded -- the step refuses a BLOCKED
 		// pick outright, so demanding it too would leave no way on but the override.
@@ -311,7 +389,12 @@ import {
 		var tmpSlots = getSlotAllowance(tmpBaseSlots, tmpMoves);
 		// What the whole career needs, less what was given up (countClassSlotsNeeded: a caster/non-caster
 		// pair once, as his getSlotsNeededForClass counts it), against the class slots after converting.
-		var tmpClassNeeded = (tmpClass && !tmpNonClassed) ? countClassSlotsNeeded(tmpEditedSystem, tmpCannotCast) : 0;
+		// A dual class counts both careers the sheet's way, a name on both lists once
+		// (countClassSlotsNeededAcross, class-rules.mjs).
+		var tmpClassNeeded = (tmpClass && !tmpNonClassed)
+			? (tmpEditedSystem2 ? countClassSlotsNeededAcross([tmpEditedSystem, tmpEditedSystem2], tmpCannotCast)
+			                    : countClassSlotsNeeded(tmpEditedSystem, tmpCannotCast))
+			: 0;
 		var tmpClassShort = Math.max(0, tmpClassNeeded - tmpSlots.class);
 
 		// @MARKER STARTING FORTUNE
@@ -348,6 +431,8 @@ import {
 			customAlignments: tmpCustomAlignments, classSocial: tmpClassSocial,
 			slots: tmpSlots, baseSlots: tmpBaseSlots, slotMoves: tmpMoves,
 			classSkillList: tmpEditedList, editedClassSystem: tmpEditedSystem,
+			isDual: tmpIsDual, klass2: tmpClass2, dualRefusal: tmpDualRefusal,
+			classSkillList2: tmpEditedList2, editedClassSystem2: tmpEditedSystem2,
 			classNeeded: tmpClassNeeded, classShort: tmpClassShort,
 			customize: tmpCustomize, swaps: tmpSwaps, swapIssues: tmpSwapIssues,
 			intRow: ATTRIBUTE_TABLES.int[Math.max(0, Math.min(30, tmpFinals.int.final))] ?? {},
@@ -382,6 +467,9 @@ import {
 				return "";
 			case "Class":
 				if (!tmpDerived.klass) { return "Choose a class."; }
+				// @MARKER DUAL CLASS
+				if (tmpDerived.isDual && !tmpDerived.klass2) { return "Choose the second class, or untick Dual class."; }
+				if (tmpDerived.dualRefusal) { return tmpDerived.dualRefusal; }
 				if (tmpDerived.classIssues.length && !tmpState.override) {
 					return "This character does not qualify. Tick the override to take the class anyway.";
 				}
@@ -653,6 +741,42 @@ import {
 					tmpState.className, { qualified: !tmpDocIssues.length && !tmpDocBlocked });
 			}));
 		tmpView.classQualifiedCount = tmpQualifiedCount;
+
+		// @MARKER DUAL CLASS
+		// The second class's list: the same entries, each saying why it is short, less the first class,
+		// any other path of the first class's base class, and a GME (non-classed), which cannot be half of
+		// one. "Needs KNW 15" is the dual class's own requirement and is said once, beside the tick.
+		var tmpBaseOf = (tmpDoc) => tmpDoc?.system?.baseClass || tmpDoc?.name || "";
+		tmpView.dualClass = {
+			on: !!tmpState.dualClass,
+			offered: !!tmpD.klass && !tmpD.nonClassed,
+			knowledge: parseInt(tmpD.finals?.knw?.final) || 0,
+			knowledgeShort: (parseInt(tmpD.finals?.knw?.final) || 0) < 15,
+			options: [tmpOption("", "-- choose --", tmpState.className2)].concat(tmpClasses
+				.filter(tmpDoc => !tmpDoc.system?.nonClassed && tmpDoc.name != tmpState.className
+					&& tmpBaseOf(tmpDoc) != tmpBaseOf(tmpD.klass))
+				.map(tmpDoc => {
+					var tmpDocBlocked = isClassBlockedForRaces(tmpDoc.system.blockedRaces, tmpD.raceNames);
+					var tmpDocIssues = tmpD.hasBase
+						? checkClassQualification(tmpDoc.system, tmpD.finals, tmpD.raceNames, false) : [];
+					var tmpWhy = [];
+					if (tmpDocIssues.length) {
+						tmpWhy.push("needs " + tmpDocIssues
+							.map(tmpIssue => (tmpIssue.match(/Needs (\w+ \d+)/) ?? [])[1])
+							.filter(tmpShort => tmpShort).join(", "));
+					}
+					if (tmpDocBlocked) { tmpWhy.push("not usual for this race"); }
+					return tmpOption(tmpDoc.name, tmpDoc.name + (tmpWhy.length ? " — " + tmpWhy.join("; ") : ""),
+						tmpState.className2, { qualified: !tmpDocIssues.length && !tmpDocBlocked });
+				})),
+			klass2: tmpD.klass2 ? {
+				name: tmpD.klass2.name, classType: tmpD.klass2.system.classType,
+				alignment: tmpD.klass2.system.requirements?.alignment ?? "",
+				focus: tmpD.klass2.system.requirements?.focusAttributes ?? "",
+				attackSkillList: tmpD.klass2.system.attackSkillList,
+				description: tmpD.klass2.system.description
+			} : null
+		};
 		tmpView.classOfferedCount = tmpClasses.length;
 		tmpView.klass = tmpD.klass ? {
 			name: tmpD.klass.name, classType: tmpD.klass.system.classType,
@@ -683,11 +807,26 @@ import {
 				...tmpRow,
 				key: tmpRow.title + "|" + tmpRow.name,
 				removable: !tmpRow.core && !tmpRow.replaces,
-				checked: tmpRemovedKeys.includes(tmpRow.title + "|" + tmpRow.name)
-			})) : [],
+				checked: tmpRemovedKeys.includes(tmpRow.title + "|" + tmpRow.name),
+				pickName: "classRemovePick", className: tmpD.klass.name
+			})).concat(tmpD.klass2 ? (() => {
+				// @MARKER DUAL CLASS
+				// The second class's career, below the first, its boxes under their own name so the
+				// window keeps the two sets of rows given up apart (removedClassSkills2).
+				var tmpRemovedKeys2 = (tmpState.removedClassSkills2 ?? []).map(tmpGone => (parseInt(tmpGone.title) || 0) + "|" + tmpGone.name);
+				return getWholeCareerRows(tmpD.editedClassSystem2, tmpD.cannotCast).map(tmpRow => ({
+					...tmpRow,
+					key: tmpRow.title + "|" + tmpRow.name,
+					removable: !tmpRow.core && !tmpRow.replaces,
+					checked: tmpRemovedKeys2.includes(tmpRow.title + "|" + tmpRow.name),
+					pickName: "classRemovePick2", className: tmpD.klass2.name
+				}));
+			})() : []) : [],
+			isDual: !!tmpD.klass2,
 			slots: tmpD.slots.class, baseSlots: tmpD.baseSlots.class, converted: tmpD.slots.class != tmpD.baseSlots.class,
 			needed: tmpD.classNeeded, short: tmpD.classShort,
-			removedCount: (tmpD.classSkillList ?? []).filter(tmpRow => tmpRow.removed).length,
+			removedCount: (tmpD.classSkillList ?? []).filter(tmpRow => tmpRow.removed).length
+				+ (tmpD.classSkillList2 ?? []).filter(tmpRow => tmpRow.removed).length,
 			racialToClass: tmpD.slotMoves.racialToClass, racialToClassMax: tmpD.baseSlots.racial,
 			socialToClass: tmpD.slotMoves.socialToClass,
 			socialToClassMax: Math.floor(tmpD.baseSlots.social / SLOT_TRANSFERS.socialToClass.cost),
@@ -773,7 +912,7 @@ import {
 		tmpView.socialSkills = [...tmpView.classSocialSkills, ...tmpView.otherSocialSkills];
 		tmpView.classSocial = {
 			has: tmpView.classSocialSkills.length > 0,
-			className: tmpD.klass?.name ?? "",
+			className: [tmpD.klass?.name, tmpD.klass2?.name].filter(tmpName => tmpName).join(" and "),
 			upTo: tmpD.classSocial.upTo,
 			hasUpTo: tmpD.classSocial.upTo !== null,
 			upToSource: tmpD.classSocial.upToSource,
@@ -997,6 +1136,11 @@ import {
 			// The class's list as edited in the Skills step -- rows given up, rows swapped -- which
 			// assembleCharacter writes onto the character's own class item; and his CONVERTs.
 			classSkillList: tmpDerived.classSkillList ?? null,
+			// @MARKER DUAL CLASS
+			// The second class and its own edited list, only when the tick is on and a second class was
+			// chosen; assembleCharacter writes it as a second class item.
+			className2: tmpDerived.klass2 ? tmpDerived.klass2.name : "",
+			classSkillList2: tmpDerived.klass2 ? (tmpDerived.classSkillList2 ?? null) : null,
 			skillSlotMoves: tmpDerived.slotMoves ?? null,
 			// which of a caster/non-caster pair of class skills is this character's, at every title --
 			// read for the later titles' skills that lift a social skill (assembleCharacter)

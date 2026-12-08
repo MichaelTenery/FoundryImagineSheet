@@ -18,6 +18,39 @@ install found it. That remains the standing caveat on the whole project.
 
 ---
 
+## 0.28.0 — 2026-12-08
+
+**Dual classing, modifiers you can see, and NPCs in one press.**
+
+> **If anyone already has a character with two classes:** that sheet no longer adds both classes' modifiers to
+> Perception, Affinity, Fortune and Endurance (PG p.45, rule 1). Those figures will drop after this update.
+
+### Dual class
+
+- **Dual class in Create Character.** The Class step has a **Dual class** tick and a second-class list. A second class
+  needs Knowledge 15 and both classes' requirements (PG p.45); the override covers a shortfall, at the Game Master's
+  say-so. The Skills step lists both careers against one set of class slots, and either class can give skills up.
+  Social skills come from both classes. Both classes' special modifiers are lost except the CORE bonus, as the book says.
+- **Dual class in Create NPC.** The same tick, with a second class or Any. The NPC gives up later skills until both
+  careers fit.
+- **Fix:** a dual-classed character's sheet no longer adds both classes' modifiers to Perception, Fortune and the like.
+
+### Modifiers and NPCs
+
+- **Modifiers window** (header button on every character and creature sheet). Temporary modifiers from spells,
+  potions and blessings -- give one a time and it wears off by itself as game time passes -- permanent ones from
+  herbs, wishes and curses, and what equipped items add. Each says where it came from. Nothing you typed in the
+  old boxes changes; these add on top.
+- **Eating a herb works.** Use a Clearcap and you are offered +10% Magic Resistance, permanent. The same for
+  potions and elixirs whose description names a bonus.
+- **Rings, armour and gear can carry modifiers** (a Modifiers section on the item). They count while equipped.
+- **Create NPC** (Actors directory, Game Masters). Race, class, title, how many -- or Any -- and Create. Each is a
+  full character by the character generator's rules, levelled to the title asked for.
+- **Create Creature: Roll the rest & review**, for when you know the concept and want the numbers decided.
+
+**What to look at if you are testing:** eat a Clearcap and check Magic Resistance on the Attributes tab; make
+three Human Fighters at title 3 and open one.
+
 ## 0.27.1 — 2026-11-22
 
 **Search forgives.**

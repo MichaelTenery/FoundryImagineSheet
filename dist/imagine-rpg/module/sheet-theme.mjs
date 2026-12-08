@@ -69,7 +69,12 @@ const SCHEME_VARIABLES = [
 	["--imagine-row-alt",     "secondary"],
 	["--imagine-rule-soft",   "secondary"],
 	["--imagine-head",        "primary"],
-	["--imagine-row-hover",   "primary"]
+	["--imagine-row-hover",   "primary"],
+	// His own three bands by name, for the creature sheet's Creature tab, which alternates them panel
+	// by panel exactly as his stat block does (styles/imagine-rpg.css @MARKER ROLL20 CREATURE PAGE).
+	["--imagine-scheme-primary",   "primary"],
+	["--imagine-scheme-secondary", "secondary"],
+	["--imagine-scheme-tertiary",  "tertiary"]
 ];
 
 // This is the function which gives the setting its choices, his labels, in his order.

@@ -18,7 +18,14 @@ install found it. That remains the standing caveat on the whole project.
 
 ---
 
-## Unreleased — 2026-12-08
+## 0.28.0 — 2026-12-08
+
+**Dual classing, modifiers you can see, and NPCs in one press.**
+
+> **If anyone already has a character with two classes:** that sheet no longer adds both classes' modifiers to
+> Perception, Affinity, Fortune and Endurance (PG p.45, rule 1). Those figures will drop after this update.
+
+### Dual class
 
 - **Dual class in Create Character.** The Class step has a **Dual class** tick and a second-class list. A second class
   needs Knowledge 15 and both classes' requirements (PG p.45); the override covers a shortfall, at the Game Master's
@@ -28,9 +35,7 @@ install found it. That remains the standing caveat on the whole project.
   careers fit.
 - **Fix:** a dual-classed character's sheet no longer adds both classes' modifiers to Perception, Fortune and the like.
 
-## Unreleased — 2026-12-06
-
-**Modifiers you can see, and NPCs in one press.**
+### Modifiers and NPCs
 
 - **Modifiers window** (header button on every character and creature sheet). Temporary modifiers from spells,
   potions and blessings -- give one a time and it wears off by itself as game time passes -- permanent ones from

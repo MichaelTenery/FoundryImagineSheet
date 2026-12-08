@@ -37,6 +37,9 @@ import { MARTIAL_DISCIPLINE_NAMES, deriveMartialArts } from "../combat/martial-a
 import { getCreatureHideMax, getCreatureJumps } from "../creature-sheet-rules.mjs";
 import { getEquippedArmorSet, isConfigLearned, applyArmorSkills, describeArmorSkillsLine } from "../armor-know-rules.mjs";
 
+import { modifierListField } from "./modifier-fields.mjs";
+import { collectModifiers, sumModifiers, getModifierTotal } from "../modifier-rules.mjs";
+
 const fields = foundry.data.fields;
 
 	// This is the function which builds the schema shared by all twelve attributes.
@@ -162,6 +165,12 @@ export default class ImagineCreatureData extends foundry.abstract.TypeDataModel 
 			// is kept as one here. Modelling the relationship it implies -- who tamed it, how
 			// loyal it is -- is deliberately deferred; see docs/DECISIONS.md.
 			tameBonus: new fields.NumberField({ required: true, integer: true, initial: 0, label: "Tame Bonus" }),
+
+			// @MARKER MODIFIER LEDGER
+			// The same ledger a character keeps (module/modifier-rules.mjs): a Bless on the ogre, a curse that
+			// stays. On a creature it reaches the resistances; the rest is the Sonnet note's
+			// (docs/sonnet/2026-12-06-modifiers-npc.md).
+			modifiers: modifierListField(),
 
 			// @MARKER RESISTANCES
 			resistances: new fields.SchemaField({
@@ -578,12 +587,15 @@ export default class ImagineCreatureData extends foundry.abstract.TypeDataModel 
 	// flags; those flags are only ever set on the character side, never for a creature, so they
 	// are not ported here. See UPSTREAM-ISSUES.md item 10.
 	_prepareResistances() {
+		// @MARKER APPLY LEDGER
+		this.modifierTotals = sumModifiers(collectModifiers(this.modifiers, []));
 		for (const tmpkey of Object.keys(this.resistances)) {
 			var tmpresist = this.resistances[tmpkey];
 			tmpresist.base = parseInt(tmpresist.entered) || 0;
+			tmpresist.ledgerMod = getModifierTotal(this.modifierTotals, "res." + tmpkey);
 			tmpresist.value = tmpresist.immune
 				? null
-				: tmpresist.base + (parseInt(tmpresist.tempMod) || 0) + (parseInt(tmpresist.permMod) || 0);
+				: tmpresist.base + (parseInt(tmpresist.tempMod) || 0) + (parseInt(tmpresist.permMod) || 0) + tmpresist.ledgerMod;
 		}
 	}
 

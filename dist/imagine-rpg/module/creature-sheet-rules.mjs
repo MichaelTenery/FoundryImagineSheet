@@ -276,5 +276,63 @@ import { BODY_AREA_TYPES, HIDE_CAP, HIDE_CAP_EXEMPT_TYPES, HIDE_CAP_EXEMPT_SIZES
 		return tmpCopy;
 	}
 
+// @MARKER CREATURE MAIN BLOCK
+// This is the function which lays out his MAIN CREATURE INFO page (HTML 57615-57906) from what the
+// sheet already prepared: his column abbreviations, the five modifier totals, the movement line and
+// the five list-and-notes bands. His Configurator wrote each list as one comma-joined string; here
+// they are joined from the creature's own skills and items, "None" when empty, as his default is.
+export function buildCreatureMainBlock(tmpsystem, tmpattributes, tmpattacks, tmptraits, tmppowers, tmpskills) {
+	//  key        his column head
+	const tmpresists = [
+		["magic",    "MR"],
+		["control",  "CR"],
+		["illusion", "IR"],
+		["poison",   "PR"],
+		["disease",  "DR"]
+	];
+	var tmpjoin = (tmplist) => (tmplist.length ? tmplist.join(", ") : "None");
+	var tmpsigned = (tmpvalue) => { var tmpn = parseInt(tmpvalue) || 0; return (tmpn > 0 ? "+" : "") + tmpn; };
+	var tmpcombat = tmpsystem.combat ?? {};
+
+	var tmpmodes = (tmpsystem.movement?.modes ?? []).filter(m => m.name);
+	var tmpmovement = tmpmodes.length
+		? tmpmodes.map(m => `${m.name} ${m.hourly}/${m.tenSec}/${m.oneSec}`).join(", ")
+		: "None";
+
+	var tmpnamed = (tmplist) => tmpjoin(tmplist.map(t => t.name + (t.value1 ? ` (${t.value1}${t.value2 ? "/" + t.value2 : ""})` : "")));
+
+	return {
+		attributes: tmpattributes.map(a => ({ key: a.key, abbr: a.key.toUpperCase(), value: a.value, save: a.save })),
+		resistances: tmpresists.map(([tmpkey, tmpabbr]) => {
+			var tmpres = tmpsystem.resistances?.[tmpkey] ?? {};
+			return { key: tmpkey, abbr: tmpabbr, value: tmpres.immune ? "Immune" : (tmpres.value ?? 0) };
+		}),
+		//          Melee                                         Missile
+		modifiers: [tmpsigned(tmpcombat.meleeAttack + (parseInt(tmpcombat.meleeMisc) || 0)),
+		            tmpsigned(tmpcombat.missileAttack + (parseInt(tmpcombat.missileMisc) || 0)),
+		//          Damage                          Defensive                           Initiative
+		            tmpsigned(tmpcombat.damageBonus), tmpsigned(tmpcombat.defensiveAdjust), tmpsigned(tmpcombat.initiativeMod)],
+		movement: tmpmovement,
+		// His attack line reads "Name(speed sec/min speed min: damage: effects)".
+		attacks: tmpattacks.map(a => {
+			var tmpparts = [];
+			tmpparts.push(a.minSpeed !== "" && a.minSpeed !== undefined ? `${a.speed} sec/${a.minSpeed} min` : `${a.speed}`);
+			if (a.damage) { tmpparts.push(`${a.damage}${a.damageType ? " " + a.damageType : ""}`); }
+			for (const tmpe of (a.effects ?? [])) {
+				tmpparts.push(`${tmpe.trigger ? tmpe.trigger + ": " : ""}${tmpe.name ?? ""}${tmpe.damage ? " " + tmpe.damage + " " + (tmpe.damageType ?? "") : ""}`.trim());
+			}
+			return { name: a.name, details: `(${tmpparts.join(": ")})` };
+		}),
+		//  band         label           list                                                   notes label
+		lists: [
+			{ band: "primary",   label: "Skills",       list: tmpjoin(tmpskills.filter(k => k.name).map(k => `${k.name} ${k.chance}%`)), noteLabel: "Skill Notes",      notes: "None" },
+			{ band: "secondary", label: "Abilities",    list: tmpnamed(tmptraits.ability ?? []),                                         noteLabel: "Ability Notes",    notes: "None" },
+			{ band: "primary",   label: "Powers",       list: tmpjoin(tmppowers.map(p => p.name)),                                       noteLabel: "Power Notes",      notes: "None" },
+			{ band: "secondary", label: "Disabilities", list: tmpnamed(tmptraits.disability ?? []),                                      noteLabel: "Disability Notes", notes: "None" },
+			{ band: "primary",   label: "Immunities",   list: tmpnamed(tmptraits.immunity ?? []),                                        noteLabel: "Immunity Notes",   notes: "None" }
+		]
+	};
+}
+
 // @MARKER ADD NEW creature sheet rule functions HERE
 // @END (CODE)

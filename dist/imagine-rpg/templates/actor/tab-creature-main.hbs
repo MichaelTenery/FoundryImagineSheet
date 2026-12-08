@@ -1,0 +1,190 @@
+{{!--
+	@MARKER CREATURE MAIN TAB
+	Creature tab -- his MAIN CREATURE INFO page, laid out as his Roll20 sheet lays it out
+	(ImagineTabbedCharacterSheet.html 57615-57906), panel for panel and in his order. Asked for
+	2026-12-02: "make the creature sheet more like the source roll20, as much as possible EXACTLY that".
+
+	Like his, this page is a READ-ONLY stat block: every figure here is written somewhere else (the
+	Configurator tab, the item sheets, the derived data) and only shown here, with his ROLL, MOD and DBL
+	buttons under the figures that roll. His class names are kept (primary / secondary / tertiary,
+	divcreatureattribs and the rest) so his stylesheet's grid columns carry straight across
+	(styles/imagine-rpg.css @MARKER ROLL20 CREATURE PAGE) and the panel colour scheme paints them.
+
+	ROLL rolls at once (data-quick); MOD asks for a modifier first -- his act_roll_*_save and
+	act_roll_*_mod_save pair.
+--}}
+<section class="tab imagine-creature-main{{#if tab.active}} active{{/if}}" data-tab="creature" data-group="primary">
+<div class="r20-creature">
+	<b>MAIN CREATURE INFO</b><br>
+
+	{{!-- CREATURE MAIN INFO DIV --}}
+	<div class="primary r20-box">
+		<b>&nbsp;{{actor.name}}</b>
+		&nbsp;&nbsp;&nbsp;&nbsp;<b>({{system.identity.creatureType}}{{#if system.identity.subtype}} {{system.identity.subtype}}{{/if}}, Level&nbsp;{{system.identity.level}})</b>
+	</div>
+
+	{{!-- CREATURE HABITS, HABITAT, LIFE CYCLE, BODY TYPE INFO DIV --}}
+	<div class="tertiary">
+		<b>Habits/Life Cycle:&nbsp;</b>{{#if system.identity.lifecycle}}{{system.identity.lifecycle}}{{else}}None{{/if}}<br>
+		<b>Climate/Habitat:&nbsp;</b>{{#if system.identity.habitat}}{{system.identity.habitat}}{{else}}Any{{/if}}<br>
+		<b>Body Type&nbsp;</b>{{system.body.bodyType}}<br>
+	</div>
+
+	{{!-- CREATURE ATTRIBUTES --}}
+	<div class="primary r20-box r20-open-bottom">
+		<div class="divcreatureattribs">
+			<div class="rowcreatureattribs">
+				<div class="boxcreatureattribs"><b>ATTRIBUTES:</b></div>
+				{{#each creatureMain.attributes as |a|}}<div class="boxcreatureattribs"><b>{{a.abbr}}</b></div>{{/each}}
+			</div>
+			<div class="rowcreatureattribs">
+				<div class="boxcreatureattribs"></div>
+				{{#each creatureMain.attributes as |a|}}<div class="boxcreatureattribs"><b>{{a.value}}</b></div>{{/each}}
+			</div>
+			<div class="rowcreatureattribs">
+				<div class="boxcreatureattribs"></div>
+				{{#each creatureMain.attributes as |a|}}<div class="boxcreatureattribs"><b>{{a.save}}%</b></div>{{/each}}
+			</div>
+			<div class="rowcreatureattribs">
+				<div class="boxcreatureattribs"></div>
+				{{#each creatureMain.attributes as |a|}}<div class="boxcreatureattribs"><button type="button" data-action="rollAttributeSave" data-attribute="{{a.key}}" data-quick="true">ROLL</button></div>{{/each}}
+			</div>
+			<div class="rowcreatureattribs">
+				<div class="boxcreatureattribs"></div>
+				{{#each creatureMain.attributes as |a|}}<div class="boxcreatureattribs"><button type="button" data-action="rollAttributeSave" data-attribute="{{a.key}}">MOD</button></div>{{/each}}
+			</div>
+		</div>
+	</div>
+
+	{{!-- CREATURE RESISTANCES --}}
+	<div class="secondary r20-box r20-open-bottom">
+		<div class="divcreatureresists">
+			<div class="rowcreatureresists">
+				<div class="boxcreatureresists"><b>RESISTANCES:</b></div>
+				{{#each creatureMain.resistances as |r|}}<div class="boxcreatureresists"><b>{{r.abbr}}</b></div>{{/each}}
+			</div>
+			<div class="rowcreatureresists">
+				<div class="boxcreatureresists"></div>
+				{{#each creatureMain.resistances as |r|}}<div class="boxcreatureresists"><b>{{r.value}}</b></div>{{/each}}
+			</div>
+			<div class="rowcreatureresists">
+				<div class="boxcreatureresists"></div>
+				{{#each creatureMain.resistances as |r|}}<div class="boxcreatureresists"><button type="button" data-action="rollResistance" data-resistance="{{r.key}}" data-quick="true">ROLL</button></div>{{/each}}
+			</div>
+			<div class="rowcreatureresists">
+				<div class="boxcreatureresists"></div>
+				{{#each creatureMain.resistances as |r|}}<div class="boxcreatureresists"><button type="button" data-action="rollResistance" data-resistance="{{r.key}}">MOD</button></div>{{/each}}
+			</div>
+		</div>
+	</div>
+
+	{{!-- CREATURE CHARACTERISTICS --}}
+	<div class="primary r20-box r20-open-bottom">
+		<div class="divcreaturecaracs">
+			<div class="rowcreaturecaracs">
+				<div class="boxcreaturecaracs"><b>CHARACTERISTICS:</b></div>
+				<div class="boxcreaturecaracs"><b>Endurance</b></div>
+				<div class="boxcreaturecaracs"><b>Hide*</b></div>
+				<div class="boxcreaturecaracs"><b>Shock</b></div>
+				<div class="boxcreaturecaracs"><b>Perception</b></div>
+				<div class="boxcreaturecaracs"><b>Affinity</b></div>
+				<div class="boxcreaturecaracs"><b>Fortune</b></div>
+			</div>
+			<div class="rowcreaturecaracs">
+				<div class="boxcreaturecaracs"></div>
+				<div class="boxcreaturecaracs"><b>{{system.characteristics.endurance.value}}</b></div>
+				{{!-- His errata's hide cap is warned about, never applied (the Configurator says more). --}}
+				<div class="boxcreaturecaracs"><b class="{{#if system.body.hideOverCap}}alarm{{/if}}">{{system.body.hide}}</b></div>
+				<div class="boxcreaturecaracs"><b>{{#if system.characteristics.shock.immune}}Immune{{else}}{{system.body.shock}}{{/if}}</b></div>
+				<div class="boxcreaturecaracs"><b>{{system.characteristics.perception.value}}</b></div>
+				<div class="boxcreaturecaracs"><b>{{system.characteristics.affinity.value}}</b></div>
+				<div class="boxcreaturecaracs"><b>{{system.characteristics.fortune.value}}</b></div>
+			</div>
+			<div class="rowcreaturecaracs">
+				<div class="boxcreaturecaracs"></div><div class="boxcreaturecaracs"></div>
+				<div class="boxcreaturecaracs"></div><div class="boxcreaturecaracs"></div>
+				<div class="boxcreaturecaracs"><button type="button" data-action="rollCharacteristic" data-characteristic="perception" data-quick="true">ROLL</button></div>
+				<div class="boxcreaturecaracs"><button type="button" data-action="rollCharacteristic" data-characteristic="affinity" data-quick="true">ROLL</button></div>
+				<div class="boxcreaturecaracs"><button type="button" data-action="rollCharacteristic" data-characteristic="fortune" data-quick="true">ROLL</button></div>
+			</div>
+			<div class="rowcreaturecaracs">
+				<div class="boxcreaturecaracs"></div><div class="boxcreaturecaracs"></div>
+				<div class="boxcreaturecaracs"></div><div class="boxcreaturecaracs"></div>
+				<div class="boxcreaturecaracs"><button type="button" data-action="rollCharacteristic" data-characteristic="perception" data-double="true" data-quick="true">DBL</button></div>
+				<div class="boxcreaturecaracs"><button type="button" data-action="rollCharacteristic" data-characteristic="affinity">MOD</button></div>
+				<div class="boxcreaturecaracs"><button type="button" data-action="rollCharacteristic" data-characteristic="fortune">MOD</button></div>
+			</div>
+		</div>
+		<i>*Includes natural hide, force armor, spiritual armor, and all damage mitigation (except worn armor).</i>
+	</div>
+
+	{{!-- CREATURE MODIFIERS --}}
+	<div class="secondary r20-box">
+		<div class="divcreaturemods">
+			<div class="rowcreaturemods">
+				<div class="boxcreaturemods"><b>MODIFIERS:</b></div>
+				<div class="boxcreaturemods"><b>Melee</b></div>
+				<div class="boxcreaturemods"><b>Missile</b></div>
+				<div class="boxcreaturemods"><b>Damage</b></div>
+				<div class="boxcreaturemods"><b>Defensive</b></div>
+				<div class="boxcreaturemods"><b>Initiative</b></div>
+			</div>
+			<div class="rowcreaturemods">
+				<div class="boxcreaturemods"></div>
+				{{#each creatureMain.modifiers as |m|}}<div class="boxcreaturemods"><b>{{m}}</b></div>{{/each}}
+			</div>
+		</div>
+	</div>
+
+	{{!-- CREATURE HEIGHT/WEIGHT --}}
+	<div class="tertiary">
+		<b>Height/Length:</b>&nbsp;{{system.physical.heightFeet}}'&nbsp;{{system.physical.heightInches}}"&nbsp;&nbsp;
+		<b>Weight:</b>&nbsp;{{system.physical.weight}}&nbsp;lb.&nbsp;&nbsp;<br>
+	</div>
+
+	{{!-- CREATURE MOVEMENT --}}
+	<div class="tertiary">
+		<b>Movement:</b>&nbsp;{{creatureMain.movement}}<br>
+	</div>
+
+	{{!-- CREATURE ALIGNMENT --}}
+	<div class="tertiary">
+		<b>Alignment:</b>&nbsp;{{#if system.identity.alignment}}{{system.identity.alignment}}{{else}}None{{/if}}
+		{{system.identity.tendencies}}<br>
+	</div>
+
+	{{!-- CREATURE ATTACKS: his repeating_creatmainatk, one italic name and its details per attack. --}}
+	<div class="primary r20-box">
+		<b>Attacks:&nbsp;<i>({{system.combat.attackChart}})</i></b>
+		{{#each creatureMain.attacks as |a|}}
+		<div class="secondary r20-box">
+			<i>{{a.name}}</i> {{a.details}}
+		</div>
+		{{/each}}
+		<div class="secondary r20-box">
+			<i>Attacks Notes:&nbsp;{{#if system.combat.attackNotes}}{{system.combat.attackNotes}}{{else}}None{{/if}}</i>
+		</div>
+	</div>
+
+	{{!-- CREATURE EXPERIENCE --}}
+	<div class="tertiary">
+		<b>Experience Value:</b>&nbsp;{{system.identity.expValue}}&nbsp;&nbsp;
+		{{system.identity.expNote}}
+		<br>
+	</div>
+
+	{{!-- CREATURE SKILLS, ABILITIES, POWERS, DISABILITIES, IMMUNITIES -- his five alternating bands. --}}
+	{{#each creatureMain.lists as |l|}}
+	<div class="{{l.band}} r20-box{{#unless @last}} r20-open-bottom{{/unless}}">
+		<b>{{l.label}}:</b>&nbsp;<i>{{l.list}}</i><br>
+		<b>{{l.noteLabel}}:</b>&nbsp;<i>{{l.notes}}</i>
+	</div>
+	{{/each}}
+
+	{{!-- CREATURE NOTES --}}
+	<div class="tertiary">
+		<b>Notes:</b>&nbsp;{{#if system.notes}}{{system.notes}}{{else}}None{{/if}}&nbsp;&nbsp;
+		<br>
+	</div>
+</div>
+</section>

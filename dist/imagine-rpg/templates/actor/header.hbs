@@ -95,6 +95,8 @@
 			{{!-- His "What do you want to do?" list: soldiering weapon, armour config, new and trained skills,
 			      powers, temporary modifiers. --}}
 			<button type="button" class="updater-open" data-action="openUpdater">Updater</button>
+			<button type="button" class="updater-open" data-action="openModifiers"
+				data-tooltip="Temporary and permanent modifiers: spells, potions, herbs, blessings, equipment">Modifiers{{#if system.modifiers.length}} ({{system.modifiers.length}}){{/if}}</button>
 		</div>
 	</div>
 

@@ -49,6 +49,7 @@ import ImagineLevelUp from "./apps/level-up.mjs";
 import ImagineSituationalMods from "./apps/situational-mods.mjs";
 import ImagineBrawling from "./apps/brawling.mjs";
 import ImagineTempModifiers from "./apps/temp-modifiers.mjs";
+import ImagineModifiers, { expireModifiers, promptAddModifiers } from "./apps/modifiers.mjs";
 import ImagineSkillTraining from "./apps/skill-training.mjs";
 import ImaginePowers from "./apps/powers.mjs";
 import ImagineGmTools from "./apps/gm-tools.mjs";
@@ -64,6 +65,7 @@ import ImagineAvailabilityConfig from "./apps/availability-config.mjs";
 import ImagineAlignmentConfig from "./apps/alignment-config.mjs";
 import ImagineCharacterGenerator, { registerCharacterGeneratorButton } from "./apps/character-generator.mjs";
 import ImagineCreatureGenerator, { registerCreatureGeneratorButton } from "./apps/creature-generator.mjs";
+import ImagineNpcGenerator, { registerNpcGeneratorButton, makeNpc } from "./apps/npc-generator.mjs";
 import ImagineCombat, { ImagineCombatant } from "./combat/combat-document.mjs";
 import ImagineCombatTracker from "./combat/combat-tracker.mjs";
 import ImagineRoundClock, { loadClockTemplates } from "./apps/round-clock.mjs";
@@ -340,6 +342,12 @@ Hooks.once("init", function () {
 		// The step-by-step creature designer, by the Master's Manual's Creature Creation Guide; also a
 		// Create Creature button in the Actors directory for Game Masters.
 		generateCreature: () => new ImagineCreatureGenerator().render(true),
+		// @MARKER NPC GENERATOR
+		// A person made in one press by the character generator's rules (module/apps/npc-generator.mjs).
+		//     game.imagine.generateNpc()
+		//     game.imagine.quickNpc({ race: "Human", className: "Fighter", title: 3 })
+		generateNpc: () => new ImagineNpcGenerator().render(true),
+		quickNpc: (tmprequest) => makeNpc(tmprequest ?? {}),
 		// @MARKER STARTING LORE
 		// His "Provide random lore" -- entries for every lore the character holds, stocks of herbs,
 		// potions and poisons, and starting spells. The generator runs it when its tick is on, and
@@ -373,6 +381,13 @@ Hooks.once("init", function () {
 		// resistances, movement, combat, equipment, fatigue, berserking and non-skill evokes. Also on the Updater.
 		//     game.imagine.tempModifiers(actor)
 		tempModifiers: (tmpactor) => ImagineTempModifiers.open(tmpactor),
+		// @MARKER MODIFIERS
+		// The ledger of bonuses with their sources and durations (module/apps/modifiers.mjs). Also the sheet
+		// header's Modifiers button.
+		//     game.imagine.modifiers(actor)
+		//     game.imagine.addModifier(actor, [{ name, source, kind, target, amount, duration }])
+		modifiers: (tmpactor) => ImagineModifiers.open(tmpactor),
+		addModifier: (tmpactor, tmprows) => promptAddModifiers(tmpactor, tmprows),
 		// @MARKER SKILL TRAINING
 		// His Updater's Add Racial/Social Skill and Train Up Racial/Social Skill panels, one window each.
 		//     game.imagine.addSkill(actor, "racial" | "social")
@@ -469,6 +484,21 @@ Hooks.once("init", function () {
 		type: String,
 		choices: { paper: "Imagine paper", foundry: "Foundry standard" },
 		default: "paper",
+		onChange: refreshOpenWindows
+	});
+
+	// @MARKER CREATURE SHEET STYLE
+	// The creature sheet's look, per player (asked 2026-12-02: "let them choose roll20 style or this
+	// one"). See module/sheets/actor-creature-sheet.mjs @MARKER SHEET STYLE.
+	game.settings.register("imagine-rpg", "creatureSheetStyle", {
+		name: "Creature sheet style",
+		hint: "Roll20: his Roll20 creature sheet -- a read-only stat block first, editing on the "
+		    + "Configurator tab. Foundry: an editable header and the Stats tab first.",
+		scope: "client",
+		config: true,
+		type: String,
+		choices: { roll20: "Roll20 (his creature sheet)", foundry: "Foundry" },
+		default: "roll20",
 		onChange: refreshOpenWindows
 	});
 
@@ -607,6 +637,8 @@ Hooks.once("init", function () {
 	// @MARKER CREATURE GENERATOR
 	// A Create Creature button beside it, for Game Masters. See module/apps/creature-generator.mjs.
 	registerCreatureGeneratorButton();
+	// And Create NPC beside them both. See module/apps/npc-generator.mjs.
+	registerNpcGeneratorButton();
 
 	// @MARKER CLASS ADVANCEMENT
 	// Grants a title's class skills when the title is reached. See module/class-advancement.mjs.
@@ -718,3 +750,8 @@ Hooks.once("ready", async function () {
 
 // @MARKER ADD NEW sheet specific functions HERE
 // @END (CODE)
+
+// @MARKER MODIFIER EXPIRY
+// Temporary modifiers given a time come off as the world clock passes it (module/apps/modifiers.mjs). Only the
+// active Game Master's client acts, so each comes off once.
+Hooks.on("updateWorldTime", (tmpworldtime) => { expireModifiers(tmpworldtime); });

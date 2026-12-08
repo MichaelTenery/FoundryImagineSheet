@@ -1,0 +1,54 @@
+{{!--
+	The Modifiers window: the ledger of every bonus and penalty, with its source and how long it lasts. Built
+	by buildModifiersView (module/modifier-rules.mjs); the actions are in module/apps/modifiers.mjs.
+--}}
+<div class="modifiers-body">
+	<div class="mod-toolbar">
+		<button type="button" data-action="addModifier"><i class="fas fa-plus"></i> Add modifier</button>
+		<button type="button" data-action="clearTemporary">Clear temporary</button>
+		<button type="button" data-action="openTempPanel" data-tooltip="His one-figure-per-row panel, kept as it was">Temporary Modifiers panel</button>
+	</div>
+
+	<fieldset class="mod-section">
+		<legend>In effect (totals)</legend>
+		{{#if totals.length}}{{#each totals as |t|}}<span class="tm-chip">{{t.label}} {{t.signed}}</span>{{/each}}
+		{{else}}<p class="hint">Nothing from the ledger.</p>{{/if}}
+	</fieldset>
+
+	{{#*inline "modRows"}}
+	<table class="mod-table">
+		<thead><tr><th>On</th><th>Name</th><th>Source</th><th>Changes</th><th>Amount</th><th>Lasts</th><th></th></tr></thead>
+		<tbody>
+		{{#each rows as |m|}}
+			<tr data-id="{{m.id}}" class="{{#unless m.active}}mod-off{{/unless}}">
+				<td>{{#if ../editable}}<input type="checkbox" data-action="toggleModifier" {{#if m.active}}checked{{/if}}>{{else}}{{#if m.active}}✓{{/if}}{{/if}}</td>
+				<td>{{m.name}}{{#if m.origin}} <span class="muted">({{m.origin}})</span>{{/if}}</td>
+				<td>{{m.sourceLabel}}</td>
+				<td>{{m.targetLabel}}</td>
+				<td>{{m.signed}}</td>
+				<td>{{m.duration}}{{#if m.timeLeft}} <span class="muted">{{m.timeLeft}}</span>{{/if}}</td>
+				<td>{{#if ../editable}}
+					{{#if ../temporary}}<button type="button" data-action="makePermanent" data-tooltip="Make permanent"><i class="fas fa-lock"></i></button>{{/if}}
+					<button type="button" data-action="removeModifier" data-tooltip="Remove"><i class="fas fa-trash"></i></button>{{/if}}</td>
+			</tr>
+		{{else}}
+			<tr><td colspan="7" class="hint">None.</td></tr>
+		{{/each}}
+		</tbody>
+	</table>
+	{{/inline}}
+
+	<fieldset class="mod-section">
+		<legend>Temporary &mdash; spells, potions, blessings</legend>
+		{{> modRows rows=temporary editable=true temporary=true}}
+	</fieldset>
+	<fieldset class="mod-section">
+		<legend>Permanent &mdash; herbs eaten, wishes, curses</legend>
+		{{> modRows rows=permanent editable=true}}
+	</fieldset>
+	<fieldset class="mod-section">
+		<legend>From equipment &mdash; counts while equipped</legend>
+		{{> modRows rows=equipment}}
+		<p class="hint">Set these on the item itself (its Modifiers section). A carried, mounted or stashed item adds nothing.</p>
+	</fieldset>
+</div>

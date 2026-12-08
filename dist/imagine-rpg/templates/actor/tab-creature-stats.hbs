@@ -12,6 +12,70 @@
 --}}
 <section class="tab imagine-creature-stats{{#if tab.active}} active{{/if}}" data-tab="stats" data-group="primary">
 
+{{!-- @MARKER CONFIGURATOR IDENTITY
+	What the creature is -- moved here from the old header on 2026-12-02, when the header became his
+	title bar and the Creature tab his read-only stat block. His own sheet does the same: the stat block
+	is written from the Configurator tab (HTML 80741 onward), never typed into. --}}
+{{#if roll20Style}}
+<div class="imagine-header creature configurator-identity">
+	<img class="portrait" src="{{actor.img}}" data-edit="img" data-action="editImage" alt="{{actor.name}}">
+
+	<div class="identity">
+		<input class="charname" type="text" name="name" value="{{actor.name}}" placeholder="Name">
+
+		<div class="identity-line">
+			<span class="field"><label>Type</label>
+				<select name="system.identity.creatureType">
+					<option value="" {{#unless system.identity.creatureType}}selected{{/unless}}>&mdash;</option>
+					{{#each config.creatureTypes as |t|}}
+					<option value="{{t}}" {{#if (eq t ../system.identity.creatureType)}}selected{{/if}}>{{t}}</option>
+					{{/each}}
+				</select></span>
+			<span class="field"><label>Subtype</label>
+				<input type="text" name="system.identity.subtype" value="{{system.identity.subtype}}"></span>
+			<span class="field"><label>Level</label>
+				<input type="number" name="system.identity.level" value="{{system.identity.level}}"></span>
+		</div>
+{{/if}}
+
+		<div class="identity-line">
+			{{!-- Not in his sheet; every book body line carries it, and a Titanic creature is exempt
+			      from the errata's hide cap. See CREATURE_SIZES in module/creature-tables.mjs. --}}
+			<span class="field"><label>Size</label>
+				<select name="system.identity.size">
+					<option value="" {{#unless system.identity.size}}selected{{/unless}}>&mdash;</option>
+					{{#each config.sizes as |s|}}
+					<option value="{{s}}" {{#if (eq s ../system.identity.size)}}selected{{/if}}>{{s}}</option>
+					{{/each}}
+				</select></span>
+			<span class="field"><label>Life Cycle</label>
+				<input type="text" name="system.identity.lifecycle" value="{{system.identity.lifecycle}}"></span>
+			<span class="field"><label>Habitat</label>
+				<input type="text" name="system.identity.habitat" value="{{system.identity.habitat}}"></span>
+		</div>
+
+		<div class="identity-line">
+			<span class="field"><label>Alignment</label>
+				{{!-- @MARKER ALIGNMENT
+				      A free-text field with every alignment offered under it: a creature has no class to
+				      narrow the list, and the bestiaries write things no list holds ("Evil (generally
+				      passive)"). The browser's own suggestion list (a datalist) gives both at once. The
+				      list ids carry the actor's id, since two creature sheets can be open together. --}}
+				<input type="text" name="system.identity.alignment" value="{{system.identity.alignment}}"
+					list="imagine-alignments-{{actor.id}}" title="{{system.identity.alignment}}">
+				<datalist id="imagine-alignments-{{actor.id}}">{{#each alignmentSuggestions.alignments as |a|}}<option value="{{a}}"></option>{{/each}}</datalist></span>
+			<span class="field"><label>Tendencies</label>
+				<input type="text" name="system.identity.tendencies" value="{{system.identity.tendencies}}"
+					list="imagine-tendencies-{{actor.id}}" title="{{system.identity.tendencies}}">
+				<datalist id="imagine-tendencies-{{actor.id}}">{{#each alignmentSuggestions.tendencies as |t|}}<option value="{{t}}"></option>{{/each}}</datalist></span>
+			<span class="field"><label>Exp Value</label>
+				<input type="number" name="system.identity.expValue" value="{{system.identity.expValue}}"></span>
+		</div>
+	</div>
+
+</div>
+
+
 	<table class="attribute-table">
 		<thead>
 			<tr>
@@ -222,12 +286,4 @@
 	</div>
 	{{/if}}
 
-	<h3 class="section-head">Notes</h3>
-	<textarea name="system.notes" rows="3">{{system.notes}}</textarea>
-	<div class="panel-row">
-		<label class="creature-note">Experience note
-			<input type="text" name="system.identity.expNote" value="{{system.identity.expNote}}"></label>
-	</div>
-	<h3 class="section-head">Description</h3>
-	<textarea name="system.biography" rows="5">{{system.biography}}</textarea>
 </section>

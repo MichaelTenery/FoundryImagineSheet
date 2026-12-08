@@ -210,6 +210,31 @@
 		return getWholeCareerRows(tmpclasssystem, tmpcannotcast).filter(tmpskill => !tmpskill.removed).length;
 	}
 
+	// @MARKER DUAL CLASS
+	// This is the function which counts the class slots a dual-classed character's two careers take
+	// together. It is the sheet's own reservation rule (_prepareSkillSlotStatus, actor-character.mjs,
+	// "@MARKER WHOLE CAREER"): within one class every row counts, as his getSlotsNeededForClass counts
+	// them; a name an EARLIER class already counted is skipped, because a skill on both lists is one
+	// skill when granted. One class given alone is exactly countClassSlotsNeeded. Kept here so the
+	// generator's figure and the finished sheet's can never disagree.
+	//
+	//   tmpclasssystems   [classSystem, ...]   each class's system, as the character will carry it
+	export function countClassSlotsNeededAcross(tmpclasssystems, tmpcannotcast) {
+		var tmptotal = 0;
+		var tmpothernames = [];
+		for (const tmpclasssystem of tmpclasssystems ?? []) {
+			if (!tmpclasssystem || tmpclasssystem.nonClassed) { continue; }
+			var tmpthisnames = [];
+			for (const tmprow of getWholeCareerRows(tmpclasssystem, tmpcannotcast)) {
+				if (tmprow.removed || tmpothernames.includes(tmprow.name)) { continue; }
+				tmpthisnames.push(tmprow.name);
+				tmptotal++;
+			}
+			tmpothernames.push(...tmpthisnames);
+		}
+		return tmptotal;
+	}
+
 	// @MARKER CLASS CUSTOMIZATION
 	// This is the function which gives a class's skill list with the player's edits made to it, as the
 	// character's own class item will carry it. Swaps first, then removals (a swapped row cannot also be

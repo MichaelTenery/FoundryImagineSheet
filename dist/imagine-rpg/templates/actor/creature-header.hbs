@@ -1,12 +1,21 @@
 {{!--
-	Creature sheet header: what a Bestiary entry leads with -- what the thing is, and the six
-	figures that say how much punishment it takes and how well it perceives, charms and endures.
+	@MARKER CREATURE TITLE BAR
+	Creature sheet header: his title bar, exactly as his creature sheet opens
+	(ImagineTabbedCharacterSheet.html 57588-57590). Everything the old header let you edit -- the
+	portrait, name, type, level, size, alignment -- is on the Configurator tab now, as his is.
 
-	Endurance, Hide and Shock are entered rather than calculated: a creature's stat block states
-	them. Perception, Affinity and Fortune are worked out from its attributes and level, and roll
-	from here -- his creature header's ROLL, DBL and MOD buttons (HTML 57780-57791), the MODs as a
-	shift-click.
+	@MARKER SHEET STYLE
+	Which header shows is the player's choice (setting "creatureSheetStyle"): his Roll20 title bar, or
+	the Foundry-style header with the portrait and the identity fields, as the sheet had before
+	2026-12-02. Under the Foundry style the Configurator hides its own copy of those fields.
 --}}
+{{#if roll20Style}}
+<header class="imagine-header creature r20-titlebar">
+	<div class="titlediv">
+		<b>&#8606;&#8656;&#8666;&nbsp;IMAGINE CREATURE SHEET&nbsp;&#8667;&#8658;&#8608;</b>
+	</div>
+</header>
+{{else}}
 <header class="imagine-header creature">
 
 	{{!-- data-action="editImage" opens the file picker (DocumentSheetV2); data-edit names the field. --}}
@@ -96,5 +105,11 @@
 			<span class="value">{{system.characteristics.fortune.value}}%</span>
 			<button type="button" class="char-roll" data-action="rollCharacteristic" data-characteristic="fortune" data-tooltip="Roll Fortune &mdash; shift-click for a modifier">Roll</button>
 		</div>
+		<div class="char-box">
+			<label>Modifiers</label>
+			<span class="value">{{system.modifiers.length}}</span>
+			<button type="button" class="char-roll" data-action="openModifiers" data-tooltip="Temporary and permanent modifiers on this creature">Open</button>
+		</div>
 	</div>
 </header>
+{{/if}}
