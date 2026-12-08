@@ -7146,3 +7146,37 @@ over the class skills that may take them. Both are provisional; the Game Master 
 
 **Create Creature polish:** the user's answer was "make the NPC creator and polish the creature creator". It
 gained Roll the rest & review (rolls whatever is still on the book's average, jumps to Review) and the ledger.
+
+### 2026-12-08 — Dual class in Create Character and Create NPC
+
+Asked for at the table (Daryl: "adding in Dual Classing"); the user's call was to make it "a choice that is more
+obvious" in the character creator. The sheet has held two classes since 2026-09-16 (built from the book; his sheet
+has one class field). The generators could only make one. Now both can make two, by the sheet's own rules, so a
+freshly made dual-class character opens with nothing over.
+
+- **The choice.** A **Dual class** tick in the Class step and a second-class list. The list leaves out the first class,
+  any other path of the same base class (`baseClass`) and a GME. Those three are refused outright; nothing else is.
+- **Requirements (PG p.45, 1-2).** The second class is checked exactly as the first. "Dual class needs Knowledge 15"
+  is the sheet's own sentence (`_getDualClassIssues`). Every shortfall joins `classIssues` under the one override:
+  "the decision must be supported by the Game Master".
+- **Skills and slots (rule 5).** Both classes' first-title skills, a name on both lists once. That follows the sheet,
+  which grants a shared skill once; rule 6's "may choose a skill twice" is optional and not offered. The careers are
+  counted by `countClassSlotsNeededAcross` (`class-rules.mjs`). It is the sheet's reservation rule
+  (`_prepareSkillSlotStatus`): every row within a class, a name an earlier class counted skipped. derive-test checks
+  the two agree. Either class may give up rows (rule 5, "a skill may be discarded"). The MM p.55 swaps stay the first
+  class's.
+- **Social skills (rule 2, "chooses social skills for both classes").** Both Required lists and both Recommended
+  lists, joined. The two "up to" counts are added, and none applies if either class has none. **This is the port's
+  reading, not a cited rule.**
+- **Special modifiers (rule 1).** "All special modifiers of both classes are negated except for core skill bonuses."
+  The generator passes no class modifiers to `getClassSkillBonuses`, and CORE's +30 is untouched. Title grants
+  (`class-advancement.mjs`) do the same. So do the sheet's per-title characteristic extras (+5% Perception and the
+  like), which had been adding **both** classes' modifiers. That was a defect, found here and corrected.
+- **Create NPC.** A Dual class tick and a second class, or Any. The attributes are rolled until both classes and
+  Knowledge 15 are met; the existing 60 tries and the override still apply. Then non-CORE rows are given up, latest
+  titles first and the second class first at a tie, until the careers fit. A dual NPC is raised to its title with both
+  classes advancing together (class `title` 0 follows the character's), the "advances at the same time" case of
+  rule 7.
+- **Not done (Sonnet note).** `identity.classSlotsNeeded` on the sheet still sums the two classes rather than using
+  the shared-name rule; no reader shows it, and `classUsed` is right. Experience is not split per class; that is the
+  sheet's existing state, untouched.

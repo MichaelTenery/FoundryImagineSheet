@@ -181,6 +181,28 @@ export default class ImagineCharacterGenerator extends HandlebarsApplicationMixi
 			tmpstate.socialSkillNames = getRequiredSocialSkillNames(
 				(this.#content?.classes ?? []).find(tmpdoc => tmpdoc.name == (tmpdata.className ?? "")));
 		}
+		// @MARKER DUAL CLASS
+		// The second class's rows given up belong to that class; a new second class, or the tick taken
+		// off, starts them clean. A first class changed to the second's base class clears the second, so
+		// the pair is never one class twice. The new second class's Required social skills are added to
+		// what is ticked, as the first class's are set on its change.
+		if ("dualClass" in tmpdata && (tmpdata.dualClass === true) !== !!tmpstate.dualClass && tmpdata.dualClass !== true) {
+			tmpstate.className2 = "";
+			tmpstate.removedClassSkills2 = [];
+		}
+		if ("className2" in tmpdata && (tmpdata.className2 ?? "") !== (tmpstate.className2 ?? "")) {
+			tmpstate.removedClassSkills2 = [];
+			var tmpnew2 = (this.#content?.classes ?? []).find(tmpdoc => tmpdoc.name == (tmpdata.className2 ?? ""));
+			for (const tmpname of getRequiredSocialSkillNames(tmpnew2)) {
+				if (!tmpstate.socialSkillNames.includes(tmpname)) { tmpstate.socialSkillNames.push(tmpname); }
+			}
+		}
+		if ("className" in tmpdata && (tmpdata.className ?? "") === (tmpstate.className2 ?? "") && tmpstate.className2) {
+			tmpstate.className2 = "";
+			tmpstate.removedClassSkills2 = [];
+		}
+		if ("className2" in tmpdata) { tmpstate.className2 = tmpdata.className2 ?? ""; }
+		if ("dualClass" in tmpdata) { tmpstate.dualClass = tmpdata.dualClass === true; }
 		for (const tmpkey of ["name", "gender", "charType", "race1", "race2", "className", "chosenAttackSkill",
 		                      "handedness", "frame", "hair", "eyes", "skin", "alignment", "tendencies"]) {
 			if (tmpkey in tmpdata) { tmpstate[tmpkey] = tmpdata[tmpkey] ?? ""; }
@@ -281,6 +303,11 @@ export default class ImagineCharacterGenerator extends HandlebarsApplicationMixi
 			// The class rows given up, "title|name". Only the rows drawn with a box are read, so a row the
 			// table no longer offers one for (a class changed, a row swapped) simply drops out.
 			tmpstate.removedClassSkills = [...this.element.querySelectorAll("input[name='classRemovePick']:checked")].map(tmpbox => {
+				var tmpparts = tmpbox.value.split("|");
+				return { title: parseInt(tmpparts[0]) || 0, name: tmpparts.slice(1).join("|") };
+			});
+			// @MARKER DUAL CLASS -- the second class's rows, under their own name
+			tmpstate.removedClassSkills2 = [...this.element.querySelectorAll("input[name='classRemovePick2']:checked")].map(tmpbox => {
 				var tmpparts = tmpbox.value.split("|");
 				return { title: parseInt(tmpparts[0]) || 0, name: tmpparts.slice(1).join("|") };
 			});

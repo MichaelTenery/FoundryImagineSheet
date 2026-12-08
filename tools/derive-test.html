@@ -1384,6 +1384,8 @@ const magelingTwice = makeCharacter({}, 3, [makeRace(), progClass, { ...progClas
 	heldSkill("Detect Magic", 1), heldSkill("Absorb Aura", 7)]);
 check("dual class: a skill on both lists reserves one slot, not two",
 	magelingTwice.skillSlots.classReserved, 3);
+check("...and the generator's count of the two careers is the slots the sheet uses",
+	C.countClassSlotsNeededAcross([progClass.system, { ...progClass.system }], false), magelingTwice.skillSlots.classUsed);
 const magelingEdited = { ...progClass, system: { ...progClass.system, advancement: { ...progClass.system.advancement,
 	classSkillList: C.applyClassSkillEdits(progClass.system, [], [{ title: 3, name: "Identify" }]) } } };
 const magelingCut = makeCharacter({}, 3, [makeRace(), magelingEdited, heldSkill("Detect Magic", 1), heldSkill("Absorb Aura", 7)]);

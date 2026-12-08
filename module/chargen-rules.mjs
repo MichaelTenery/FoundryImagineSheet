@@ -433,6 +433,25 @@ import { getEveryClassSkill, isClassSkillForCharacter } from "./class-rules.mjs"
 			: { advancement: tmpClassSystem.advancement })); }
 		var tmpNonClassed = !!tmpClassDoc?.system?.nonClassed;
 
+		// @MARKER DUAL CLASS
+		// A dual-classed character's second class, its own copy carrying its own rows given up, after
+		// the first -- the order the sheet reads them in (classItem is the first). Neither class's
+		// "special modifiers" apply: PG p.45, Class Determination rule 1, "All special modifiers of both
+		// classes are negated except for core skill bonuses" -- so the class-type skill bonuses below
+		// are not added, and CORE's +30 still is.
+		var tmpClassDoc2 = (tmpChoices.className2 && tmpClassDoc && !tmpNonClassed)
+			? tmpByName(tmpContent.classes, tmpChoices.className2) : null;
+		if (tmpChoices.className2 && !tmpClassDoc2) { tmpIssues.push(`Class "${tmpChoices.className2}" was not found.`); }
+		var tmpClassSystem2 = tmpClassDoc2?.system ?? null;
+		if (tmpClassDoc2 && Array.isArray(tmpChoices.classSkillList2)) {
+			tmpClassSystem2 = { ...tmpClassDoc2.system,
+				advancement: { ...structuredClone(tmpClassDoc2.system?.advancement ?? {}),
+				               classSkillList: structuredClone(tmpChoices.classSkillList2) } };
+		}
+		if (tmpClassDoc2) { tmpItems.push(tmpItem(tmpClassDoc2, tmpClassSystem2 === tmpClassDoc2.system ? null
+			: { advancement: tmpClassSystem2.advancement })); }
+		var tmpIsDual = !!tmpClassDoc2;
+
 		// Skills. A skill the pack does not hold is still created, bare, so nothing the player chose
 		// is lost -- and reported, since it will have no attributes to work its chance from.
 		// What went into each skill's abilityBonus is kept too, for the Review step to show.
@@ -475,11 +494,13 @@ import { getEveryClassSkill, isClassSkillForCharacter } from "./class-rules.mjs"
 			racialSkillNames: tmpChoices.racialSkillNames,
 			classSkillNames: tmpNonClassed ? [] : (tmpChoices.classSkills ?? []).map(tmpSkill => tmpSkill.name),
 			laterClassSkills: (tmpNonClassed || !tmpClassDoc) ? []
-				: getEveryClassSkill(tmpClassSystem, tmpCannotCast).filter(tmpSkill => tmpSkill.title > 1)
+				: getEveryClassSkill(tmpClassSystem, tmpCannotCast)
+					.concat(tmpClassSystem2 ? getEveryClassSkill(tmpClassSystem2, tmpCannotCast) : [])
+					.filter(tmpSkill => tmpSkill.title > 1)
 		});
 		var tmpContextFor = (tmpName) => ({ ...tmpModContext, skillName: tmpName });
 
-		var tmpClassMods = tmpClassDoc?.system?.classMods ?? [];
+		var tmpClassMods = tmpIsDual ? [] : (tmpClassDoc?.system?.classMods ?? []);
 		for (const tmpSkill of (tmpNonClassed ? [] : (tmpChoices.classSkills ?? []))) {
 			var tmpDef = tmpByName(tmpContent.skills, tmpSkill.name)?.system;
 			tmpAddSkill(tmpSkill.name, "class",

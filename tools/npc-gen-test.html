@@ -60,6 +60,19 @@ for (let i = 0; i < 40; i++) {
 check("40 random NPCs made without an error", [made, errors.slice(0, 2)], [40, []]);
 results.push(`INFO  ${notes} of 40 carried a note for the Game Master`);
 
+// --- a dual-classed NPC (@MARKER DUAL CLASS) -------------------------------------------------------------
+const archer = content.classes.find(c => c.name == "Archer")?.name;
+let d = N.buildNpcState({ race: human, className: fighter, dualClass: true, className2: archer, charType: "heroic" }, content, die);
+check("dual class as asked", [d.state.dualClass, d.state.className, d.state.className2], [true, fighter, archer]);
+truthy("Knowledge 15 reached, or the override noted", d.derived.finals.knw.final >= 15 || d.state.override, d.notes.join(" "));
+truthy("the two careers fit Knowledge's class slots", d.derived.classShort == 0, `${d.derived.classNeeded} / ${d.derived.slots.class}`);
+check("named for both classes", d.state.name, `${human} ${fighter}/${archer}`);
+let da = assembleCharacter(choicesFromState(d.state, d.derived), content, die);
+check("assembles two class items", da.items.filter(i => i.type == "class").map(i => i.name), [fighter, archer]);
+let dr = N.buildNpcState({ dualClass: true }, content, die);
+truthy("a random dual class picks a different second class", !!dr.state.className2 && dr.state.className2 != dr.state.className
+	|| !dr.state.dualClass, `${dr.state.className}/${dr.state.className2}`);
+
 // --- the class list follows the race --------------------------------------------------------------------
 truthy("classes listed for a race", N.listNpcClasses(content, human).length > 5);
 

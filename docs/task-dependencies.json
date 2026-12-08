@@ -619,6 +619,12 @@
     },
     "Modifiers ledger": {
       "dependsOn": []
+    },
+    "Dual class in the generators": {
+      "dependsOn": [
+        "Character Generation module",
+        "Quick NPC"
+      ]
     }
   }
 }

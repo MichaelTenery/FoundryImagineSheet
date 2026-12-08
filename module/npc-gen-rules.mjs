@@ -21,6 +21,7 @@ import { rollAttributeSets, rollHandedness, rollStartingAge, CHARACTER_TYPES } f
 import { rollPhysique } from "./physique-rules.mjs";
 import { getSocialSkillRaceMod } from "./social-skill-rules.mjs";
 import { isClassBlockedForRaces } from "./race-rules.mjs";
+import { getWholeCareerRows } from "./class-rules.mjs";
 
 	// How many times the attributes are re-rolled looking for a set the class will take. A Paladin's
 	// requirements are steep; past this the class is taken with the override, and the Game Master is told.
@@ -65,7 +66,8 @@ import { isClassBlockedForRaces } from "./race-rules.mjs";
 
 	// @MARKER FILL THE GENERATOR
 	// This is the function which builds a finished generator state for one NPC.
-	//   tmprequest  { name, gender, race, className, charType, kit, lore }  -- race or className "" for any
+	//   tmprequest  { name, gender, race, className, charType, kit, lore,  -- race or className "" for any
+	//                 dualClass, className2 }                             -- dual class: className2 "" for any
 	//   tmpcontent  what the character generator loads: { races, classes, skills, equipment, armor, weapons }
 	//   tmproll     the die, tmproll(sides) -> 1..sides
 	// Returns { state, derived, notes }: notes are what the Game Master should know (an override taken).
@@ -84,6 +86,24 @@ import { isClassBlockedForRaces } from "./race-rules.mjs";
 		var tmpclasses = listNpcClasses(tmpcontent, tmpstate.race1, tmpavail);
 		tmpstate.className = tmprequest.className || tmpPick(tmpclasses, tmproll);
 		tmpstate.charType = CHARACTER_TYPES[tmprequest.charType] ? tmprequest.charType : "adventurer";
+
+		// @MARKER DUAL CLASS
+		// A second class, asked for or rolled from the race's list less the first class, any other path of
+		// it and a GME -- the generator's own second-class list (buildGeneratorView, dualClass.options).
+		// The attributes below are then rolled until BOTH classes and Knowledge 15 are met, since the dual
+		// class's issues are part of classIssues (deriveGenerator).
+		if (tmprequest.dualClass) {
+			var tmpfirst = (tmpcontent.classes ?? []).find(tmpd => tmpd.name == tmpstate.className);
+			var tmpbaseof = (tmpd) => tmpd?.system?.baseClass || tmpd?.name || "";
+			var tmpseconds = tmpclasses.filter(tmpn => {
+				var tmpd = (tmpcontent.classes ?? []).find(tmpc => tmpc.name == tmpn);
+				return tmpd && !tmpd.system?.nonClassed && !tmpfirst?.system?.nonClassed
+					&& tmpn != tmpstate.className && tmpbaseof(tmpd) != tmpbaseof(tmpfirst);
+			});
+			tmpstate.dualClass = !tmpfirst?.system?.nonClassed;
+			tmpstate.className2 = tmpstate.dualClass ? (tmprequest.className2 || tmpPick(tmpseconds, tmproll)) : "";
+			if (!tmpstate.dualClass) { tmpnotes.push(`A ${tmpstate.className} is non-classed and cannot be dual-classed; made single-classed.`); }
+		}
 		tmpstate.gender = tmprequest.gender || tmpPick(["Male", "Female"], tmproll);
 
 		// @MARKER ATTRIBUTES
@@ -108,7 +128,9 @@ import { isClassBlockedForRaces } from "./race-rules.mjs";
 		tmpstate.racialSkillNames = tmpTake(tmpracial, parseInt(tmpderived.slots?.racial) || 0, tmproll);
 
 		var tmpsocialslots = parseInt(tmpderived.slots?.social) || 0;
-		var tmprequired = getRequiredSocialSkillNames(tmpderived.klass) ?? [];
+		// A dual class's Required are both classes' (deriveGenerator joins them into classSocial).
+		var tmprequired = tmpderived.klass2 ? [...(tmpderived.classSocial?.required ?? [])]
+			: (getRequiredSocialSkillNames(tmpderived.klass) ?? []);
 		var tmpallowed = (tmpcontent.skills ?? [])
 			.filter(tmpd => tmpd.system?.category == "social" && tmpavail(tmpd))
 			.map(tmpd => tmpd.name)
@@ -122,6 +144,33 @@ import { isClassBlockedForRaces } from "./race-rules.mjs";
 		tmpsocial.push(...tmpTake(tmprecommended, Math.max(0, tmplimit - tmpsocial.length), tmproll));
 		tmpsocial.push(...tmpTake(tmpallowed.filter(tmpn => !tmpsocial.includes(tmpn)), Math.max(0, tmplimit - tmpsocial.length), tmproll));
 		tmpstate.socialSkillNames = tmpsocial;
+
+		// @MARKER DUAL CLASS
+		// Two whole careers rarely fit one Knowledge allowance. PG rule 5 lets "a skill ... be discarded at
+		// time of acquiring to leave room for future skills", so an NPC gives up non-CORE rows, the latest
+		// titles first, the second class before the first at the same title, until the careers fit. A row
+		// whose name the other class still holds frees nothing and is left alone.
+		tmpderived = tmpderive();
+		if (tmpderived.klass2 && tmpderived.classShort > 0) {
+			var tmpcandidates = [];
+			for (const [tmpwhich, tmpsystem] of [["removedClassSkills", tmpderived.editedClassSystem], ["removedClassSkills2", tmpderived.editedClassSystem2]]) {
+				for (const tmprow of getWholeCareerRows(tmpsystem, tmpderived.cannotCast)) {
+					if (tmprow.core || tmprow.replaces || tmprow.removed || tmprow.title <= 1) { continue; }
+					tmpcandidates.push({ which: tmpwhich, title: tmprow.title, name: tmprow.name });
+				}
+			}
+			tmpcandidates.sort((a, b) => (b.title - a.title) || (a.which == b.which ? 0 : (a.which == "removedClassSkills2" ? -1 : 1)));
+			var tmpgivenup = 0;
+			for (const tmpcand of tmpcandidates) {
+				if (tmpderived.classShort <= 0) { break; }
+				var tmpbefore = tmpderived.classNeeded;
+				tmpstate[tmpcand.which] = [...(tmpstate[tmpcand.which] ?? []), { title: tmpcand.title, name: tmpcand.name }];
+				tmpderived = tmpderive();
+				if (tmpderived.classNeeded >= tmpbefore) { tmpstate[tmpcand.which].pop(); tmpderived = tmpderive(); continue; }
+				tmpgivenup++;
+			}
+			if (tmpgivenup) { tmpnotes.push(`Dual class: ${tmpgivenup} later class skill(s) given up to fit Knowledge's class slots.`); }
+		}
 
 		// @MARKER DETAILS
 		tmpderived = tmpderive();
@@ -154,7 +203,7 @@ import { isClassBlockedForRaces } from "./race-rules.mjs";
 		tmpstate.startingKit = { byCulture: tmpkit, byStatus: tmpkit, bySkills: tmpkit };
 		tmpstate.randomLore = tmprequest.lore !== false;
 		tmpstate.name = String(tmprequest.name ?? "").trim()
-			|| `${tmpstate.race1}${tmpstate.className ? " " + tmpstate.className : ""}`;
+			|| `${tmpstate.race1}${tmpstate.className ? " " + tmpstate.className : ""}${tmpstate.className2 ? "/" + tmpstate.className2 : ""}`;
 
 		// What the character generator would still stop on, step by step -- reported, not refused: the
 		// Game Master asked for this NPC and can fix a line on the sheet.

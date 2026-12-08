@@ -18,6 +18,16 @@ install found it. That remains the standing caveat on the whole project.
 
 ---
 
+## Unreleased — 2026-12-08
+
+- **Dual class in Create Character.** The Class step has a **Dual class** tick and a second-class list. A second class
+  needs Knowledge 15 and both classes' requirements (PG p.45); the override covers a shortfall, at the Game Master's
+  say-so. The Skills step lists both careers against one set of class slots, and either class can give skills up.
+  Social skills come from both classes. Both classes' special modifiers are lost except the CORE bonus, as the book says.
+- **Dual class in Create NPC.** The same tick, with a second class or Any. The NPC gives up later skills until both
+  careers fit.
+- **Fix:** a dual-classed character's sheet no longer adds both classes' modifiers to Perception, Fortune and the like.
+
 ## Unreleased — 2026-12-06
 
 **Modifiers you can see, and NPCs in one press.**

@@ -174,6 +174,34 @@
 			{{/if}}
 		</div>
 		{{/if}}
+
+		{{!-- @MARKER DUAL CLASS
+		      Player's Guide "Dual Class Characters" (p.45-46): both classes' requirements and Knowledge 15,
+		      and the Game Master's say-so. Any shortfall is listed above with the first class's, under the
+		      one override. Both classes' special modifiers are lost except CORE's bonus (rule 1). --}}
+		{{#if dualClass.offered}}
+		<div class="chargen-dual">
+			<label class="check"><input type="checkbox" name="dualClass" {{#if dualClass.on}}checked{{/if}}>
+				<strong>Dual class</strong> &mdash; take a second class as well (needs Knowledge 15 and the Game
+				Master's agreement; PG p.45)</label>
+			{{#if dualClass.on}}
+			{{#if dualClass.knowledgeShort}}<p class="alarm">Knowledge is {{dualClass.knowledge}}; a dual class needs 15.</p>{{/if}}
+			<label class="row">Second class
+				<select name="className2">{{#each dualClass.options as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}} class="{{#if o.qualified}}qualified{{else}}unqualified{{/if}}">{{o.label}}</option>{{/each}}</select></label>
+			{{#if dualClass.klass2}}
+			<div class="chargen-class">
+				<h3>{{dualClass.klass2.name}} <span class="muted">{{dualClass.klass2.classType}}</span></h3>
+				<p>{{dualClass.klass2.description}}</p>
+				<p><label>Alignment</label> {{dualClass.klass2.alignment}} &nbsp; <label>Focus</label> {{dualClass.klass2.focus}}</p>
+				<p><label>Attack</label> {{dualClass.klass2.attackSkillList}}</p>
+			</div>
+			{{/if}}
+			<p class="muted">A dual-classed character: learns both classes' skills from one set of class slots,
+				chooses social skills for both, uses the better attack chart, and loses both classes' special
+				modifiers except the CORE skill bonus. Experience is split between the two.</p>
+			{{/if}}
+		</div>
+		{{/if}}
 	{{/if}}
 
 	{{!-- @MARKER SKILLS --}}
@@ -194,14 +222,15 @@
 			with the character.</p>
 		<div class="chargen-career">
 		<table class="chargen-career-table">
-			<thead><tr><th>Title</th><th>Skill</th><th>Core</th><th>Remove</th></tr></thead>
+			<thead><tr>{{#if career.isDual}}<th>Class</th>{{/if}}<th>Title</th><th>Skill</th><th>Core</th><th>Remove</th></tr></thead>
 			<tbody>
 			{{#each career.rows as |r|}}
 			<tr class="{{#if r.checked}}removed{{/if}}">
+				{{#if ../career.isDual}}<td>{{r.className}}</td>{{/if}}
 				<td>{{r.title}}</td>
 				<td>{{#if r.checked}}<s>{{r.name}}</s>{{else}}{{r.name}}{{/if}}{{#if r.replaces}} <span class="muted">(replaces {{r.replaces}})</span>{{/if}}</td>
 				<td>{{#if r.core}}CORE{{/if}}</td>
-				<td>{{#if r.removable}}<input type="checkbox" name="classRemovePick" value="{{r.key}}" {{#if r.checked}}checked{{/if}}>{{/if}}</td>
+				<td>{{#if r.removable}}<input type="checkbox" name="{{r.pickName}}" value="{{r.key}}" {{#if r.checked}}checked{{/if}}>{{/if}}</td>
 			</tr>
 			{{/each}}
 			</tbody>
@@ -453,7 +482,7 @@
 	{{!-- @MARKER REVIEW --}}
 	{{#if isReview}}
 		<h2>{{#if state.name}}{{state.name}}{{else}}New Character{{/if}}</h2>
-		<p>{{raceName}} {{#if klass}}{{klass.name}}{{/if}}, title {{review.title}}. {{typeLabel}} character.</p>
+		<p>{{raceName}} {{#if klass}}{{klass.name}}{{#if dualClass.klass2}}/{{dualClass.klass2.name}}{{/if}}{{/if}}, title {{review.title}}. {{typeLabel}} character.</p>
 		<p>Alignment: {{#if review.alignment}}{{review.alignment}}{{else}}none{{/if}}{{#if review.tendencies}}; tendency {{review.tendencies}}{{/if}}</p>
 		<p>Money: {{#if review.money}}{{review.money}}{{else}}none{{/if}}</p>
 		{{#if review.bought.length}}

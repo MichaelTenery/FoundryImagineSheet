@@ -1,0 +1,151 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Imagine RPG dual class in the character generator test</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/handlebars.js/4.7.8/handlebars.min.js"></script>
+<style>body{font:13px monospace;padding:1rem}.p{color:#0a0}.f{color:#c00;font-weight:bold}</style>
+<pre id="out">running...</pre>
+<script type="module">
+// Tests for the character generator's dual class (Player's Guide "Dual Class Characters", p.45-46),
+// against the REAL classes, races and skills from src/packs/documents/ and the real template.
+//
+//   Requirements 1-2      Knowledge 15, both classes' attribute and racial requirements (override covers)
+//   Class Determination 1 both classes' special modifiers negated, CORE's +30 kept
+//   Class Determination 2 social skills for both classes
+//   Class Determination 5 both classes' skills, from one set of class slots; either may discard
+//
+// The slot count must equal what the finished sheet reserves (_prepareSkillSlotStatus), which is
+// checked in tools/derive-test.html against countClassSlotsNeededAcross; here the generator's figure is
+// checked against an independent count of the same rule.
+//
+// Must be served over HTTP:
+//     python -m http.server 8777 --bind 127.0.0.1
+//     open http://127.0.0.1:8777/tools/dual-class-test.html
+globalThis.foundry = globalThis.foundry ?? {
+	abstract: { TypeDataModel: class {} },
+	data: { fields: new Proxy({}, { get: () => class { constructor() {} } }) }
+};
+globalThis.game = globalThis.game ?? { imagine: { getAvailabilityRules: () => null } };
+
+const V = await import("../module/chargen-view.mjs");
+const C = await import("../module/chargen-rules.mjs");
+const K = await import("../module/class-rules.mjs");
+
+const results = [];
+function check(label, actual, expected) {
+	const ok = JSON.stringify(actual) === JSON.stringify(expected);
+	results.push(`${ok ? "PASS" : "FAIL"}  ${label}\n        expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+}
+
+const load = async (f) => (await (await fetch(`../src/packs/documents/${f}.json`, { cache: "no-store" })).json());
+const [races, classes, skills] = await Promise.all(["races", "classes", "skills"].map(load));
+const content = { races, classes, skills, equipment: [], armor: [], weapons: [] };
+const template = Handlebars.compile(await (await fetch("../templates/apps/character-generator.hbs", { cache: "no-store" })).text());
+const byName = (name) => classes.find(c => c.name === name);
+
+// A Civilized Human with every attribute 15 except Knowledge: qualifies for Acrobat and Archer alike.
+const human = races.find(r => r.name.startsWith("Human(Civilized")).name;
+const stateFor = (knw, patch) => {
+	const s = V.newGeneratorState();
+	s.race1 = human; s.className = "Acrobat";
+	s.manual = true; s.manualBase = Object.fromEntries(C.ATTRIBUTE_ORDER.map(k => [k, 15]));
+	s.manualBase.knw = knw;
+	s.step = V.STEPS.indexOf("Class");
+	return Object.assign(s, patch ?? {});
+};
+const derive = (s) => V.deriveGenerator(s, content, () => true, {});
+const view = (s) => V.buildGeneratorView(s, content, () => true, {});
+
+// --- off by default: a single class is exactly as before ----------------------------------------
+const single = stateFor(15);
+const ds = derive(single);
+check("untouched, a character is single-classed", [ds.isDual, ds.klass2], [false, null]);
+check("...and its slots are the one class's", ds.classNeeded, K.countClassSlotsNeeded(byName("Acrobat").system, false));
+
+// --- requirements ------------------------------------------------------------------------------
+const noSecond = stateFor(15, { dualClass: true });
+check("ticked with no second class, the Class step waits for one",
+	V.checkStep(noSecond, derive(noSecond)), "Choose the second class, or untick Dual class.");
+const lowKnw = stateFor(12, { dualClass: true, className2: "Archer" });
+const dl = derive(lowKnw);
+check("Knowledge 12 is reported in the sheet's words",
+	dl.classIssues.includes("Dual class needs Knowledge 15; this character has 12."), true);
+check("...and holds the step until the override", V.checkStep(lowKnw, dl).startsWith("This character does not qualify"), true);
+check("...which lets it through", V.checkStep({ ...lowKnw, override: true }, dl), "");
+const ok = stateFor(15, { dualClass: true, className2: "Archer" });
+const dd = derive(ok);
+check("Knowledge 15 and both classes qualified: no issues", dd.classIssues, []);
+check("...and the step goes on", V.checkStep(ok, dd), "");
+const weak = stateFor(15, { dualClass: true, className2: "Alchemist" });
+weak.manualBase.wil = 10;
+check("the second class's own shortfall is named with it",
+	derive(weak).classIssues.some(i => i.startsWith("Alchemist: ")), true);
+const twin = stateFor(15, { className: "Innominate(Detect Evil)", dualClass: true, className2: "Innominate(Detect Good)" });
+check("two paths of one class are refused, not overridable",
+	V.checkStep({ ...twin, override: true }, derive(twin)).includes("is the same class as"), true);
+const gme = stateFor(15, { dualClass: true, className2: "GME" });
+check("a GME cannot be half of one", V.checkStep({ ...gme, override: true }, derive(gme)).includes("non-classed"), true);
+
+// --- the second-class list ----------------------------------------------------------------------
+const dv = view(ok);
+const names2 = dv.dualClass.options.map(o => o.value);
+check("the second-class list leaves out the first class and the GME",
+	[names2.includes("Acrobat"), names2.includes("GME"), names2.includes("Archer")], [false, false, true]);
+const tv = view(stateFor(15, { className: "Innominate(Detect Evil)", dualClass: true }));
+check("...and every other path of the first class",
+	tv.dualClass.options.some(o => o.value.startsWith("Innominate")), false);
+
+// --- skills and slots (rule 5) ------------------------------------------------------------------
+const first1 = K.getEveryClassSkill(byName("Acrobat").system, false).filter(s => s.title == 1).map(s => s.name);
+const first2 = K.getEveryClassSkill(byName("Archer").system, false).filter(s => s.title == 1).map(s => s.name);
+const union = [...new Set([...first1, ...first2])];
+check("both classes' first-title skills, a shared one once", dd.classSkills.map(s => s.name).sort(), union.sort());
+const rows1 = K.getWholeCareerRows(byName("Acrobat").system, false);
+const rows2 = K.getWholeCareerRows(byName("Archer").system, false);
+const names1 = new Set(rows1.map(r => r.name));
+const expected = rows1.length + rows2.filter(r => !names1.has(r.name)).length;
+check("both careers from one Knowledge allowance, a shared name reserved once", dd.classNeeded, expected);
+const only2 = rows2.find(r => !r.core && !names1.has(r.name));
+const cut = derive({ ...ok, removedClassSkills2: [{ title: only2.title, name: only2.name }] });
+check("giving up a row of the second class frees a slot", dd.classNeeded - cut.classNeeded, 1);
+check("...and marks it on the second class's own list",
+	cut.classSkillList2.filter(r => r.removed).map(r => r.name), [only2.name]);
+const sv = view({ ...ok, step: V.STEPS.indexOf("Skills") });
+check("the career table lists both classes, each row under its own box name",
+	[sv.career.isDual, sv.career.rows.length, sv.career.rows.at(-1).pickName], [true, rows1.length + rows2.length, "classRemovePick2"]);
+
+// --- alignment and social skills (rule 2) -------------------------------------------------------
+const soc1 = byName("Acrobat").system.socialSkills, soc2 = byName("Archer").system.socialSkills;
+check("social skills for both: required lists joined",
+	dd.classSocial.required.slice().sort(), [...new Set([...(soc1.required ?? []), ...(soc2.required ?? [])])].sort());
+check("...and the two 'up to' counts added", dd.classSocial.upTo, (parseInt(soc1.upTo) || 0) + (parseInt(soc2.upTo) || 0));
+check("...under a heading naming both", sv.classSocial.className, "Acrobat and Archer");
+
+// --- assembly (rule 1) --------------------------------------------------------------------------
+const roll = () => 1;
+const assembled = C.assembleCharacter(V.choicesFromState({ ...ok, step: V.STEPS.indexOf("Review") }, dd), content, roll);
+const classItems = assembled.items.filter(i => i.type == "class");
+check("two class items, first class first", classItems.map(i => i.name), ["Acrobat", "Archer"]);
+check("no class-type skill bonus on any skill (special modifiers negated)",
+	assembled.skillBonuses.some(b => b.parts.some(p => p.label == "class")), false);
+check("...while CORE's +30 stays", assembled.skillBonuses.some(b => b.parts.some(p => p.label == "CORE")), true);
+const singleBuilt = C.assembleCharacter(V.choicesFromState({ ...single, step: V.STEPS.indexOf("Review") }, ds), content, roll);
+check("(a single Acrobat does get its class-type bonus)",
+	singleBuilt.skillBonuses.some(b => b.parts.some(p => p.label == "class")), true);
+const cutBuilt = C.assembleCharacter(V.choicesFromState({ ...ok, removedClassSkills2: [{ title: only2.title, name: only2.name }] }, cut), content, roll);
+check("the second class item carries its own row given up",
+	cutBuilt.items.filter(i => i.type == "class")[1].system.advancement.classSkillList.filter(r => r.removed).map(r => r.name), [only2.name]);
+check("assembly reports nothing wrong", assembled.issues, []);
+
+// --- the template -------------------------------------------------------------------------------
+const html = template({ ...dv, isClass: true });
+check("the Class step shows the tick and the second-class list",
+	[html.includes('name="dualClass"'), html.includes('name="className2"')], [true, true]);
+const shtml = template({ ...sv, isSkills: true });
+check("the Skills step's table has a Class column and the second box name",
+	[shtml.includes("<th>Class</th>"), shtml.includes('name="classRemovePick2"')], [true, true]);
+
+const failed = results.filter(r => r.startsWith("FAIL")).length;
+document.getElementById("out").innerHTML = `${results.length - failed} passed, ${failed} failed\n\n`
+	+ results.map(r => `<span class="${r.startsWith("PASS") ? "p" : "f"}">${r.replace(/</g, "&lt;")}</span>`).join("\n");
+document.title = `${failed ? "FAIL" : "PASS"} ${results.length - failed}/${results.length}`;
+</script>

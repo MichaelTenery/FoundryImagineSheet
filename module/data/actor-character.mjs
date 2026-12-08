@@ -1741,7 +1741,12 @@ export default class ImagineCharacterData extends foundry.abstract.TypeDataModel
 		// A GME has title 0 and so no title bonus, as his 8145 has it. The class modifiers are read
 		// off the class text his way, since the Active Effects item-class.mjs promised were never made.
 		var tmptitle = parseInt(this.identity?.title) || 0;
-		var tmpclassmods = this.classItems.flatMap(tmpclass => tmpclass.system.classMods ?? []);
+		// @MARKER DUAL CLASS
+		// A dual-classed character has none of these: PG p.45, Class Determination rule 1, "All special
+		// modifiers of both classes are negated except for core skill bonuses" (found 2026-12-08 building
+		// the generator's dual class; before this both classes' modifiers were added together).
+		var tmpclassmods = this.classItems.length > 1 ? []
+			: this.classItems.flatMap(tmpclass => tmpclass.system.classMods ?? []);
 		var tmpextras = {
 			// characteristic   per title   class modifier text
 			endurance:  [0, "+5 Endurance"],

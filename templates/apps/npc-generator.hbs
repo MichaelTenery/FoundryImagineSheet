@@ -10,6 +10,12 @@
 		{{#each races as |r|}}<option value="{{r.name}}" {{#if r.selected}}selected{{/if}}>{{r.name}}</option>{{/each}}</select></div>
 	<div class="form-group"><label>Class</label><select name="className"><option value="">Any</option>
 		{{#each classes as |c|}}<option value="{{c.name}}" {{#if c.selected}}selected{{/if}}>{{c.name}}</option>{{/each}}</select></div>
+	<div class="form-group"><label>Dual class</label><input type="checkbox" name="dualClass" {{#if request.dualClass}}checked{{/if}}>
+		<span class="hint">a second class as well; needs Knowledge 15 (PG p.45)</span></div>
+	{{#if request.dualClass}}
+	<div class="form-group"><label>Second class</label><select name="className2"><option value="">Any</option>
+		{{#each classes2 as |c|}}<option value="{{c.name}}" {{#if c.selected}}selected{{/if}}>{{c.name}}</option>{{/each}}</select></div>
+	{{/if}}
 	<div class="form-group"><label>Gender</label><select name="gender">
 		{{#each genders as |g|}}<option value="{{g.value}}" {{#if g.selected}}selected{{/if}}>{{g.label}}</option>{{/each}}</select></div>
 	<div class="form-group"><label>Kind of person</label><select name="charType">

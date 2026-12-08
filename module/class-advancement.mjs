@@ -107,7 +107,9 @@ const granting = new Set();
 		for (const tmpclassrow of tmpowed) {
 			var tmpclassitem = tmpactor.items.get(tmpclassrow.id);
 			if (!tmpclassitem) { continue; }
-			var tmpclassmods = tmpclassitem.system.classMods ?? [];
+			// @MARKER DUAL CLASS -- PG p.45 rule 1: a dual class's special modifiers are negated, CORE's kept
+			var tmpclassmods = tmpactor.items.filter(tmpitem => tmpitem.type == "class").length > 1 ? []
+				: (tmpclassitem.system.classMods ?? []);
 
 			// Re-asked per class rather than trusting the derived list alone: two classes can owe
 			// the same skill, and the first grant of it makes the second a duplicate.

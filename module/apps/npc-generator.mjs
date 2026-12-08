@@ -94,7 +94,8 @@ var tmpNpcContent = null;
 
 	// @MARKER MAKE ONE
 	// This is the function which makes one NPC and returns the actor, or null.
-	//   tmprequest  { name, gender, race, className, charType, title, kit, lore, folder }
+	//   tmprequest  { name, gender, race, className, charType, title, kit, lore, folder,
+	//                 dualClass, className2 }
 	export async function makeNpc(tmprequest) {
 		var tmpcontent = await tmpLoadContent();
 		if (!tmpcontent.races.length || !tmpcontent.classes.length) {
@@ -121,7 +122,7 @@ var tmpNpcContent = null;
 			speaker: ChatMessage.getSpeaker(),
 			whisper: ChatMessage.getWhisperRecipients("GM").map(tmpu => tmpu.id),
 			content: `<div class="imagine-chat"><h3>NPC: ${foundry.utils.escapeHTML(tmpactor.name)}</h3>
-				<p>${foundry.utils.escapeHTML(tmpbuilt.state.race1)} ${foundry.utils.escapeHTML(tmpbuilt.state.className)},
+				<p>${foundry.utils.escapeHTML(tmpbuilt.state.race1)} ${foundry.utils.escapeHTML(tmpbuilt.state.className)}${tmpbuilt.state.className2 ? "/" + foundry.utils.escapeHTML(tmpbuilt.state.className2) : ""},
 				title ${tmpactor.system.identity.title}, ${foundry.utils.escapeHTML(tmpbuilt.state.alignment || "no alignment")}.</p>
 				${tmpbuilt.notes.length ? `<ul>${tmpbuilt.notes.map(tmpn => `<li>${foundry.utils.escapeHTML(tmpn)}</li>`).join("")}</ul>` : ""}</div>`
 		});
@@ -143,23 +144,27 @@ export default class ImagineNpcGenerator extends HandlebarsApplicationMixin(Appl
 	static PARTS = { body: { template: "systems/imagine-rpg/templates/apps/npc-generator.hbs" } };
 
 	// What the form held, kept across the re-render a race change causes (the class list follows the race).
-	#request = { name: "", gender: "", race: "", className: "", charType: "adventurer", title: 1, count: 1, kit: true, lore: true };
+	#request = { name: "", gender: "", race: "", className: "", charType: "adventurer", title: 1, count: 1, kit: true, lore: true,
+	             dualClass: false, className2: "" };
 	#busy = false;
 
 	_onRender(context, options) {
 		super._onRender?.(context, options);
 		applySheetTheme(this.element);
-		this.element.querySelector("[name=race]")?.addEventListener("change", () => { this.#capture(); this.#request.className = ""; this.render(); });
+		this.element.querySelector("[name=race]")?.addEventListener("change", () => { this.#capture(); this.#request.className = ""; this.#request.className2 = ""; this.render(); });
+		// @MARKER DUAL CLASS -- the second-class list shows only while the tick is on
+		this.element.querySelector("[name=dualClass]")?.addEventListener("change", () => { this.#capture(); this.render(); });
 	}
 
 	#capture() {
 		var tmpel = this.element.elements;
 		if (!tmpel) { return; }
-		for (const tmpkey of ["name", "gender", "race", "className", "charType"]) { if (tmpel[tmpkey]) { this.#request[tmpkey] = tmpel[tmpkey].value; } }
+		for (const tmpkey of ["name", "gender", "race", "className", "className2", "charType"]) { if (tmpel[tmpkey]) { this.#request[tmpkey] = tmpel[tmpkey].value; } }
 		this.#request.title = Math.max(1, Math.min(20, parseInt(tmpel.title?.value) || 1));
 		this.#request.count = Math.max(1, Math.min(20, parseInt(tmpel.count?.value) || 1));
 		this.#request.kit = !!tmpel.kit?.checked;
 		this.#request.lore = !!tmpel.lore?.checked;
+		this.#request.dualClass = !!tmpel.dualClass?.checked;
 	}
 
 	async _prepareContext(options) {
@@ -174,6 +179,10 @@ export default class ImagineNpcGenerator extends HandlebarsApplicationMixin(Appl
 		tmpcontext.classes = (tmpr.race ? listNpcClasses(tmpcontent, tmpr.race, tmpavail)
 			: tmpcontent.classes.filter(tmpd => tmpavail(tmpd)).map(tmpd => tmpd.name).sort((a, b) => a.localeCompare(b)))
 			.map(tmpn => ({ name: tmpn, selected: tmpn == tmpr.className }));
+		// @MARKER DUAL CLASS -- any class but the first and the GME; the builder also drops the first's other paths
+		tmpcontext.classes2 = tmpcontext.classes.filter(tmpc => tmpc.name != tmpr.className
+				&& !(tmpcontent.classes.find(tmpd => tmpd.name == tmpc.name)?.system?.nonClassed))
+			.map(tmpc => ({ name: tmpc.name, selected: tmpc.name == tmpr.className2 }));
 		tmpcontext.types = NPC_TYPES.map(tmpt => ({ ...tmpt, selected: tmpt.key == tmpr.charType }));
 		tmpcontext.genders = ["", "Male", "Female"].map(tmpg => ({ value: tmpg, label: tmpg || "Any", selected: tmpg == tmpr.gender }));
 		return tmpcontext;
