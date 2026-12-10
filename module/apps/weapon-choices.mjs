@@ -18,9 +18,9 @@
 // module/weapon-choices-view.mjs.
 //==================================================================================================================
 
-import { resolveWeaponChoice, getWeaponChoiceKind, getChoiceStanding } from "../weapon-choices-rules.mjs";
+import { resolveWeaponChoice, getWeaponChoiceKind, getChoiceStanding, isNaturalWeapon } from "../weapon-choices-rules.mjs";
 import { buildWeaponChoicesView, getWeaponChoiceFacts } from "../weapon-choices-view.mjs";
-import { parseLoreList } from "../combat/combat-rules.mjs";
+import { parseLoreList, getSimplifiedName } from "../combat/combat-rules.mjs";
 import { applySheetTheme } from "../sheet-theme.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -116,7 +116,7 @@ export default class ImagineWeaponChoices extends HandlebarsApplicationMixin(App
 		if (this.#packWeapons) { return this.#packWeapons; }
 		var tmppack = game.packs.get("world.imagine-weapons");
 		var tmpindex = tmppack ? await tmppack.getIndex({ fields: [ "system.missile.available", "system.thrust.available",
-			"system.cut.available", "system.smash.available" ] }) : [];
+			"system.cut.available", "system.smash.available", "system.type" ] }) : [];
 		this.#packWeapons = Array.from(tmpindex).map(tmpentry => ImagineWeaponChoices.#describe(tmpentry));
 		return this.#packWeapons;
 	}
@@ -125,7 +125,8 @@ export default class ImagineWeaponChoices extends HandlebarsApplicationMixin(App
 		var tmps = tmpdoc?.system ?? {};
 		return { name: tmpdoc?.name ?? "",
 			melee: !!(tmps.thrust?.available || tmps.cut?.available || tmps.smash?.available),
-			missile: !!tmps.missile?.available };
+			missile: !!tmps.missile?.available,
+			natural: isNaturalWeapon(tmps) };
 	}
 
 	// @MARKER WHAT THE WINDOW SHOWS
@@ -151,7 +152,8 @@ export default class ImagineWeaponChoices extends HandlebarsApplicationMixin(App
 		var tmpd100 = () => Math.ceil(CONFIG.Dice.randomUniform() * 100) || 1;
 		var tmpresult = resolveWeaponChoice({
 			kind: this.#kind, name: tmpname, characterName: this.#actor.name,
-			list: tmpfacts.list, profList: tmpfacts.profList, chance: tmpfacts.chance, slots: tmpfacts.slots,
+			list: tmpfacts.list, profList: tmpfacts.profList,
+			naturalNames: tmpfacts.naturalNames.concat(tmpdescribed?.natural ? [getSimplifiedName(tmpname)] : []), chance: tmpfacts.chance, slots: tmpfacts.slots,
 			standing: getChoiceStanding(this.#kind, tmpfacts),
 			initial: !!tmpinitial, available: tmpfacts.profAvailable,
 			isMelee: tmpdescribed?.melee ?? true, isMissile: tmpdescribed?.missile ?? false,

@@ -523,6 +523,12 @@ check("a character with a race or class already set goes through",
 check("a creature is never the character generator's",
 	V.isBlankCharacterCreation({ name: "Wolf", type: "creature" }, {}), false);
 
+// --- a character's tokens are linked to it (2026-12-09, experience added from a token's sheet did not stay) ---
+check("a new character's token is linked", V.shouldLinkCharacterToken({ type: "character" }), true);
+check("a duplicate or import keeps the choice it carries",
+	V.shouldLinkCharacterToken({ type: "character", prototypeToken: { actorLink: false } }), false);
+check("a creature's tokens stay their own", V.shouldLinkCharacterToken({ type: "creature" }), false);
+
 const passed = results.filter(r => r.startsWith("PASS")).length;
 const failed = results.length - passed;
 document.getElementById("out").innerHTML =

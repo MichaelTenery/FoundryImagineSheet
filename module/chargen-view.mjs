@@ -1289,5 +1289,17 @@ import {
 		return true;
 	}
 
+	// @MARKER LINKED TOKENS
+	// This is the function which says whether a new actor's tokens should be LINKED to it. "add experience is
+	// not keeping exp ... Each time we add experience and reopen the character sheet the experience is gone"
+	// (2026-12-09): Foundry makes a token a separate copy of its actor unless the actor says otherwise, so what
+	// is done from a token's sheet -- experience, wounds, gear -- never reaches the character in the Actors
+	// list. A character is one person, so theirs are linked. Whatever the data already says is left alone (a
+	// duplicate or an import keeps its own choice); a creature stays unlinked, one goblin per token.
+	export function shouldLinkCharacterToken(tmpdata) {
+		if ((tmpdata?.type ?? "") != "character") { return false; }
+		return tmpdata?.prototypeToken?.actorLink === undefined;
+	}
+
 // @MARKER ADD NEW character generator view functions HERE
 // @END (CODE)

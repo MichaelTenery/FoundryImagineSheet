@@ -199,12 +199,12 @@ runs 23 suites, 3,094 checks, all passing.
 | suite | file | checks |
 |---|---|---|
 | Combat rules | `tools/combat-test.html` | 524 |
-| Derivation (character model) | `tools/derive-test.html` | 610 |
+| Derivation (character model) | `tools/derive-test.html` | 624 |
 | Creature derivation | `tools/creature-test.html` | 249 |
 | Creature generator | `tools/creature-gen-test.html` | 169 |
 | Brawling (his table, speed, to hit, the twists, the fumble, the damage, the view, the window and card rendered) | `tools/brawling-test.html` | 49 |
 | Advancement rules | `tools/advancement-test.html` | 110 |
-| Character generation | `tools/chargen-test.html` | 122 |
+| Character generation | `tools/chargen-test.html` | 131 |
 | Starting money (rules, and the generator rolling it) | `tools/starting-money-test.html` | 58 |
 | Wealth panel (his money panel on the Equipment tab) | `tools/wealth-test.html` | 22 |
 | Content availability (and the doubled-sourcebook repair) | `tools/availability-test.html` | 76 |

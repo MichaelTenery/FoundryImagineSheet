@@ -85,18 +85,20 @@ import { getSimplifiedName } from "./combat/combat-rules.mjs";
 	}
 
 	// This is the function which builds what the Select Soldiering Weapon window shows: whether the skill
-	// is held, the weapon now named, and the dropdown -- what the character carries first, then every
-	// weapon the compendium names, each once, by simplified name (his all_weapons list).
+	// is held, the weapon now named, and the dropdown -- what the character carries first, as a short cut,
+	// then EVERY weapon the compendium names, by simplified name (his all_weapons list). A carried weapon is
+	// in both: left out of the long list it read as missing ("Long Sword, and Warhammer missing in
+	// Soldiering", 2026-12-09). Each list names a weapon once, and only one entry is marked selected.
 	export function buildSoldieringView(tmpheld, tmpcurrent, tmpowned, tmppackNames) {
 		var tmpcurrentname = getSimplifiedName(tmpcurrent);
-		var tmpseen = new Set();
+		var tmpmarked = false;
 		var tmpgroups = [];
 		var tmpadd = (tmplabel, tmpnames) => {
 			var tmpoptions = [];
 			for (const tmpname of [...new Set((tmpnames ?? []).map(getSimplifiedName).filter(tmpn => tmpn))].sort()) {
-				if (tmpseen.has(tmpname)) { continue; }
-				tmpseen.add(tmpname);
-				tmpoptions.push({ name: tmpname, selected: tmpname == tmpcurrentname });
+				var tmpselected = !tmpmarked && tmpname == tmpcurrentname;
+				if (tmpselected) { tmpmarked = true; }
+				tmpoptions.push({ name: tmpname, selected: tmpselected });
 			}
 			if (tmpoptions.length) { tmpgroups.push({ label: tmplabel, options: tmpoptions }); }
 		};

@@ -23,6 +23,14 @@ install found it. That remains the standing caveat on the whole project.
 - **Fix: GM Tools scroll.** The creature GM tools (Randoms/Extras) and the GM Tools window can be scrolled to the
   bottom. Six other pop-up windows had the same fault and are fixed too: Powers, Shape Change, Temporary Modifiers,
   Alignments & Tendencies, the situational modifiers and the weapon modifications.
+- **Fix: Hide works.** A character's natural Hide (a Taurian's 10, a Brok's skin) now shows beside Endurance and
+  comes off each blow after armour, one for one. The damage card says how much it took.
+- **Natural weapons need no proficiency.** Claws, bites, horns and the rest take no proficiency penalty and no
+  slot, and Add Weapon Proficiency no longer offers them.
+- **Fix: Soldiering lists every weapon.** Weapons the character carries were left out of the "All weapons" list.
+- **Fix: new characters' tokens are linked.** Experience, wounds and gear changed from a token's sheet now reach
+  the character. Characters made before this are **not** changed: for each, open Prototype Token, tick **Link
+  Actor Data**, and place the token again. A sheet opened from an unlinked token now says so.
 
 ## 0.28.0 — 2026-12-08
 

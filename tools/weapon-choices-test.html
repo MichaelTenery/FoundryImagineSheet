@@ -143,6 +143,19 @@ document.getElementById("window").innerHTML = Handlebars.compile(source)({ isGM:
 check("a refused panel shows his sentence and no Add", [document.getElementById("window").textContent.includes("has not acquired Weapon Lore"),
 	document.getElementById("window").innerHTML.includes("data-action=\"add\"")], [true, false]);
 
+// --- natural weapons (2026-12-09: "Do not use, or require proficiency ... without taking up a slot") -----------
+check("a natural weapon is one of type Natural", [R.isNaturalWeapon({ type: "Natural" }), R.isNaturalWeapon({ type: "Blade" })], [true, false]);
+check("it takes no slot, even one already on the list",
+	R.getWeaponProfTotals(47, "Long Sword,Avian(Dark) Claws", ["Avian(Dark) Claws"]).used, 1);
+const natFacts = { ...V.getWeaponChoiceFacts({ combat: { weaponProfList: "Dagger", weaponProfAvailable: 2 } }, "proficiency"), naturalNames: ["Avian(Dark) Claws"] };
+const natOffer = V.buildWeaponChoicesView("proficiency", natFacts,
+	[{ name: "Avian(Dark) Claws", melee: true }, { name: "Wolfen Bite", natural: true, melee: true }, { name: "Spear", melee: true }], "", "Kee");
+check("...is never offered to Add Weapon Proficiency, held or not", natOffer.options.map(o => o.name), ["Spear"]);
+check("...and trying to spend a slot on one is refused",
+	R.resolveWeaponChoice({ kind: "proficiency", name: "Avian(Dark) Claws", naturalNames: ["Avian(Dark) Claws"], available: 2, standing: "acquired" }).added, false);
+check("...while for lore it counts as one the character is proficient in",
+	R.isProficientWith("Avian(Dark) Claws", "Dagger", ["Avian(Dark) Claws"]), true);
+
 const failed = results.filter(r => r.startsWith("FAIL")).length;
 document.getElementById("out").textContent =
 	`${results.length - failed} passed, ${failed} failed\n\n` + results.join("\n");

@@ -7186,3 +7186,22 @@ freshly made dual-class character opens with nothing over.
 - **Not done (Sonnet note).** `identity.classSlotsNeeded` on the sheet still sums the two classes rather than using
   the shared-name rule; no reader shows it, and `classUsed` is right. Experience is not split per class; that is the
   sheet's existing state, untouched.
+
+## 2026-12-09 — Bug notes from the table: Hide, natural weapons, Soldiering, experience
+
+Reported by W. Michael Tenery III (rights holder; his statements here rank with his errata).
+
+- **Natural weapons need no proficiency and take no slot** (his ruling). A natural weapon is a weapon of type
+  `Natural` — all 95 in the pack are, and a homebrew one needs only the type. No name table. A natural weapon
+  already on a proficiency list stays on it but is not counted against the slots.
+- **Hide is after armour, one for one** (his statement; the damage code already did that). A character's figure is
+  his `setBodyHeaderValues`: flat `Hide(N)`, or one per so many END up to a ceiling, a Famorian's Thick Skin one
+  per title (max 10), the strongest of several, plus the temporary modifier. `body.hide` stays the **stored
+  temporary modifier** (the Temporary Modifiers panel reads and writes it); the derived total is `body.hideTotal`.
+- **Not decided:** `Hide(Scales/Shell)` (Testudara) gives nothing, as on his sheet, which records 10 and 20 for it
+  and reads neither. Ask him what the two figures are.
+- **Experience not staying — a likely cause, not a confirmed one.** The save itself writes correctly. Nothing
+  linked characters to their tokens, and Foundry's default token is an unlinked copy, so experience added from a
+  token's sheet stays on that token. New characters are now linked (`shouldLinkCharacterToken`); existing actors
+  and placed tokens are deliberately not migrated, since a token copy may hold its own wounds and gear. His note
+  that it happens "if I haven't got enough experience to level up" is not explained by this.

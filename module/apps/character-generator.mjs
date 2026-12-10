@@ -19,7 +19,7 @@ import { rollPhysique } from "../physique-rules.mjs";
 import { getFamorianBreed, rollEvokeBudget } from "../famorian-rules.mjs";
 import { STEPS, newGeneratorState, deriveGenerator, checkStep, buildGeneratorView, choicesFromState,
 	colourChoices, rollStartingMoneyIfDue, getSecondRaceNames, reconcileAlignment,
-	getRequiredSocialSkillNames, isBlankCharacterCreation } from "../chargen-view.mjs";
+	getRequiredSocialSkillNames, isBlankCharacterCreation, shouldLinkCharacterToken } from "../chargen-view.mjs";
 import { describeStartingMoney } from "../starting-money.mjs";
 import { addPurchase, describeCart, DEFAULT_PRICE_LEVEL } from "../shop-rules.mjs";
 import { applySheetTheme } from "../sheet-theme.mjs";
@@ -761,7 +761,11 @@ export default class ImagineCharacterGenerator extends HandlebarsApplicationMixi
 export function registerCharacterGeneratorButton() {
 	Hooks.on("preCreateActor", (tmpdocument, tmpdata, tmpoptions, tmpuserid) => {
 		if (tmpuserid != game.user.id) { return; }
-		if (!isBlankCharacterCreation(tmpdata, tmpoptions)) { return; }
+		if (!isBlankCharacterCreation(tmpdata, tmpoptions)) {
+			// A character's tokens are the character (shouldLinkCharacterToken, chargen-view.mjs).
+			if (shouldLinkCharacterToken(tmpdata)) { tmpdocument.updateSource({ "prototypeToken.actorLink": true }); }
+			return;
+		}
 		ui.notifications.info("A character is made with the character generator -- opening it.");
 		ImagineCharacterGenerator.openFor(tmpdata?.name);
 		return false;

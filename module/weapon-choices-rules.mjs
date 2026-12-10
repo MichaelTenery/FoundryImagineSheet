@@ -100,13 +100,23 @@ export function getNonProficiencyPenalty(tmpchance) {
 // setWeaponProfTotals (sheet-worker.js:83369): a proficiency for every whole 10% of Weapon Knowledge; used
 // is how many are on the list (setWeaponProfValues, 83132, counts the list rather than trusting the stored
 // count); available is what is left, and may go below zero if Knowledge has fallen.
-export function getWeaponProfTotals(tmpchance, tmplist) {
+export function getWeaponProfTotals(tmpchance, tmplist, tmpnaturalnames) {
 	var tmpvalue = parseInt(tmpchance) || 0;
 	var tmptotal = Math.floor(tmpvalue / 10);
-	var tmpused = parseLoreList(tmplist).length;
+	// A natural weapon takes no slot, even one added to the list before the ruling (isNaturalWeapon, below).
+	var tmpused = parseLoreList(tmplist).filter(tmpentry => !(tmpnaturalnames ?? []).includes(tmpentry)).length;
 	var tmppenalty = getNonProficiencyPenalty(tmpvalue);
 	return { total: tmptotal, used: tmpused, available: tmptotal - tmpused,
 		penalty: tmppenalty, skillsPenalty: tmppenalty * 5 };
+}
+
+// @MARKER NATURAL WEAPONS
+// "Natural weapons like Avian (Dark) Claws, etc. Do not use, or require proficiency. You are automatically
+// considered proficient without taking up a slot with any natural weapons." (W. Michael Tenery III,
+// 2026-12-09.) A natural weapon is one whose type is "Natural", as all of the weapons pack's are, so a
+// homebrew one needs no code: give it that type.
+export function isNaturalWeapon(tmpsystem) {
+	return tmpsystem?.type == "Natural";
 }
 
 // @MARKER AMMUNITION THROUGH ITS LAUNCHER
@@ -167,10 +177,11 @@ const PROJECTILE_LAUNCHERS = [
 // This is the function which says whether a character is proficient with a weapon: the weapon by its
 // simplified name on the list (isProficientWithWeapon, 89711), or, for ammunition, its launcher
 // (isProficientWithLauncher -- his handlePhysicalAttacks clears the penalty this way, 64648).
-export function isProficientWith(tmpweaponname, tmplist) {
+export function isProficientWith(tmpweaponname, tmplist, tmpnaturalnames) {
 	var tmpnames = parseLoreList(tmplist);
 	var tmpname = getSimplifiedName(tmpweaponname);
 	if (!tmpname) { return false; }
+	if ((tmpnaturalnames ?? []).includes(tmpname)) { return true; }
 	if (tmpnames.includes(tmpname)) { return true; }
 	for (const [ tmpstart, tmplaunchers ] of PROJECTILE_LAUNCHERS) {
 		if (tmpname.startsWith(tmpstart)) {
@@ -262,6 +273,7 @@ export function resolveWeaponChoice(tmpinput) {
 	// @MARKER PROFICIENCY
 	if (tmpk.kind == "proficiency") {
 		if (tmpname && isProjectileWeapon(tmpname)) { return tmpnone(`${tmpwho} cannot be proficient in projectiles (only launchers). Nothing done.`); }
+		if (tmpname && (tmpi.naturalNames ?? []).includes(tmpname)) { return tmpnone(`${tmpname} is a natural weapon: ${tmpwho} is proficient with it already, and it takes no slot. Nothing done.`); }
 		if (tmpname && tmplist.includes(tmpname)) { return tmpnone(`${tmpwho} is already proficient with ${tmpname}. Nothing done.`); }
 		if ((parseInt(tmpi.available) || 0) < 1) { return tmpnone(`${tmpwho} does not currently have enough proficiency slots for ${tmpname || "a weapon"}. Nothing done.`); }
 		if (!tmpname) { return tmpnone(`${tmpwho} did not select a weapon to be proficient with. Nothing done.`); }
@@ -301,7 +313,7 @@ export function resolveWeaponChoice(tmpinput) {
 	var tmpverb = tmpk.skill;
 	if (!tmpname) { return tmpnone(`${tmpwho} selected no ${tmpthing} for ${tmpverb}. Nothing done.`); }
 	if (tmplist.includes(tmpname)) { return tmpnone(`${tmpwho} already has ${tmpverb} with ${tmpname}. Nothing done.`); }
-	if (tmpk.from == "proficient" && !isProficientWith(tmpname, tmpi.profList)) {
+	if (tmpk.from == "proficient" && !isProficientWith(tmpname, tmpi.profList, tmpi.naturalNames)) {
 		return tmpnone(`${tmpwho} is not proficient in ${tmpname} and so cannot take ${tmpverb} with it. Nothing done.`);
 	}
 	var tmpslots = parseInt(tmpi.slots) || 0;

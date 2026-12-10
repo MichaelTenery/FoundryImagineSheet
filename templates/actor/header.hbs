@@ -8,6 +8,14 @@
 	<div class="identity">
 		<input class="charname" type="text" name="name" value="{{actor.name}}" placeholder="Name">
 
+		{{#if tokenCopy}}
+		<div class="identity-line dual-class-issues token-copy">
+			<span class="alarm">This is a token&rsquo;s own copy. Experience, wounds and gear changed here do not reach
+				{{actor.name}} in the Actors list. To keep one character, tick &ldquo;Link Actor Data&rdquo; on the
+				character&rsquo;s Prototype Token and place the token again.</span>
+		</div>
+		{{/if}}
+
 		{{!-- A dual-classed character advances each class separately, so each carries its own title
 		      and gets its own row. One class reads exactly as it always did. --}}
 		<div class="identity-line">
@@ -106,6 +114,9 @@
 			<label>Endurance</label>
 			<span class="value">{{system.characteristics.endurance.value}}</span>
 			<span class="sub">Shock {{system.body.shock}}</span>
+			{{#if system.body.hideTotal}}
+			<span class="sub hide-figure" data-tooltip="Taken off every blow after armour{{#if system.body.hideSource}}. {{system.body.hideSource}}: {{system.body.hideNatural}}{{/if}}{{#if system.body.hide}}, temporary +{{system.body.hide}}{{/if}}">Hide {{system.body.hideTotal}}</span>
+			{{/if}}
 			{{!-- A race whose starting Endurance is a die and was never rolled: a Gaunt made before
 			      2026-09-23. Rolled once; the button goes when it is. module/race-endurance.mjs. --}}
 			{{#each unrolledEndurance}}

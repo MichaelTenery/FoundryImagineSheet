@@ -54,7 +54,8 @@ export function getWeaponChoiceFacts(tmpsystem, tmpkind) {
 		nonProfPenalty: tmpnum(tmpc.nonProfPenalty),
 		weaponLoreChance: tmpnum(tmpc.weaponLoreChance),
 		missileLoreChance: tmpnum(tmpc.missileLoreChance),
-		exp: tmpnum(tmpsystem?.identity?.exp)
+		exp: tmpnum(tmpsystem?.identity?.exp),
+		naturalNames: tmpc.naturalWeaponNames ?? []
 	};
 }
 
@@ -80,7 +81,11 @@ export function buildWeaponChoicesView(tmpkind, tmpfacts, tmpweapons, tmpselecte
 		var tmpammo = isProjectileWeapon(tmpname);
 		if (tmpk.from == "projectiles" && !tmpammo) { continue; }
 		if (tmpk.from != "projectiles" && tmpammo) { continue; }
-		if (tmpk.from == "proficient" && !isProficientWith(tmpname, tmpf.profList)) { continue; }
+		// A natural weapon needs no proficiency, so it is never offered as one to add -- and is always one
+		// the character is proficient in for the lore and second-weapon lists.
+		var tmpnatural = !!tmpweapon.natural || (tmpf.naturalNames ?? []).includes(tmpname);
+		if (tmpk.kind == "proficiency" && tmpnatural) { continue; }
+		if (tmpk.from == "proficient" && !tmpnatural && !isProficientWith(tmpname, tmpf.profList)) { continue; }
 		// Weapon Lore names a weapon swung, Missile Lore one thrown or fired, as his two dropdowns divide them.
 		if (tmpk.kind == "weaponLore" && tmpweapon.melee === false) { continue; }
 		if (tmpk.kind == "missileLore" && tmpweapon.missile === false) { continue; }

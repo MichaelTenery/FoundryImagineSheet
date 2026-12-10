@@ -106,10 +106,10 @@ check("a replacement says what it replaces", S.checkSoldieringChoice(true, "Spea
 
 // --- the window's view -----------------------------------------------------------------------------------
 const sv = S.buildSoldieringView(true, "Spear", ["Spear", "[Poor]{Dagger}", "Spear"], ["Spear", "Cutlass", "Dagger", "Falchion"]);
-check("the dropdown: carried weapons first, then the rest, each name once and sorted",
+check("the dropdown: carried weapons first, then every weapon -- a carried one is not left out of the long list",
 	sv.groups.map(g => [g.label, g.options.map(o => o.name)]),
-	[["Carried", ["Dagger", "Spear"]], ["All weapons", ["Cutlass", "Falchion"]]]);
-check("the chosen weapon is the selected one", sv.groups[0].options.filter(o => o.selected).map(o => o.name), ["Spear"]);
+	[["Carried", ["Dagger", "Spear"]], ["All weapons", ["Cutlass", "Dagger", "Falchion", "Spear"]]]);
+check("the chosen weapon is selected once", sv.groups.flatMap(g => g.options.filter(o => o.selected).map(o => o.name)), ["Spear"]);
 
 // --- the attack chart boards, his table (attackSkillValuesDetails) ---------------------------------------
 const inter = V.buildAttackBoard("Intermediate");

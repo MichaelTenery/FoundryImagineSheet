@@ -30,7 +30,7 @@ import { ARMOR_BLOCKING } from "../combat-tables.mjs";
 import { getWeaponAttackExtras, resolveWeaponSpecials, getWeaponDisplayName, getCustomizedWeapon,
          getWeaponListingTags } from "../weapon-custom-rules.mjs";
 import { getSoldieringModifiers } from "../soldiering-rules.mjs";
-import { getProficiencyToHit } from "../weapon-choices-rules.mjs";
+import { getProficiencyToHit, isNaturalWeapon } from "../weapon-choices-rules.mjs";
 import { applyExtraDice } from "../temp-mods-rules.mjs";
 import { getMartialAttackModifiers, addMartialDice, getWeaponMartialStrength } from "./martial-arts.mjs";
 import { getActionHand } from "./round-rules.mjs";
@@ -392,7 +392,8 @@ export async function rollWeaponAttack(tmpactor, tmpweapon) {
 	// A weapon not proficient in is at his non-proficiency penalty to hit (handlePhysicalAttacks, 64549-64551;
 	// ammunition through its launcher, 64648). Characters only -- a creature has no list -- and only once the
 	// character's list has been started (getProficiencyToHit, module/weapon-choices-rules.mjs).
-	var tmpnonprof = (tmpactor.type == "character")
+	// A natural weapon is never one the character is not proficient in (isNaturalWeapon).
+	var tmpnonprof = (tmpactor.type == "character" && !isNaturalWeapon(tmpweapon.system))
 		? getProficiencyToHit(tmpweapon.name, tmpsys.combat.weaponProfList, tmpsys.combat.weaponKnowChance) : 0;
 	if (tmpnonprof) {
 		tmpmods.list.push({ label: "Not Proficient", value: tmpnonprof });
@@ -1004,7 +1005,8 @@ export async function applyBlowToActor(tmptargetactor, tmpblow) {
 		type: tmpoptions.type,
 		totalArmor: Math.max(0, tmparea.armor - tmpmagical.weave),
 		bypass: tmpoptions.bypass,
-		hide: tmpsys.body.hide,
+		// A character's is worked out (natural plus temporary); a creature's is the figure on its sheet.
+		hide: tmpsys.body.hideTotal ?? tmpsys.body.hide,
 		material: tmparea.material,
 		isMagicArmor: false
 	});
@@ -1041,6 +1043,7 @@ export async function applyBlowToActor(tmptargetactor, tmpblow) {
 	else if (tmpafter.vitalitySaveNeeded) { tmpnotes.push(`${esc(tmparea.name)} is past its Endurance: a Vitality save is needed.`); }
 	if (tmpafter.inShock) { tmpnotes.push(`<strong>${esc(tmptargetactor.name)} is in shock.</strong>`); }
 	if (tmpblocked.armorDamage > 0) { tmpnotes.push(`The armour there takes ${tmpblocked.armorDamage} damage.`); }
+	if (tmpblocked.hideTaken > 0) { tmpnotes.push(`Hide takes ${tmpblocked.hideTaken} of what got past the armour.`); }
 	if (tmpabsorbed.damage != tmpblocked.net) {
 		tmpnotes.push(`Absorption takes ${tmpblocked.net - tmpabsorbed.damage}; `
 			+ `${tmpabsorbed.pool} left in the pool.`);
