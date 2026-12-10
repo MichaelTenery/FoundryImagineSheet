@@ -1556,6 +1556,55 @@ input.source-unknown {
 	flex: 0 0 auto;
 }
 
+/* @MARKER SCROLLING -- THE REST OF THE POP-UP WINDOWS
+   "GM tools in creatures doesn't scroll (no thumb to slide). Meaning you can't reach the lower tools"
+   (2026-12-09). The same fault as THE THREE WINDOWS above, in the windows built since: a fixed-size
+   window whose PARTS name a `scrollable` part -- which only keeps the scroll position across a
+   re-render, and makes nothing scroll -- with no rule bounding that part. tools/window-test.html
+   found eight: GM Tools, Randoms/Extras, Powers, Shape Change, Temporary Modifiers, Alignments, the
+   situational modifiers and the weapon modifications. A new window with a fixed height goes in one of
+   the two lists below, and in that test's WINDOWS. */
+.imagine.alignment-config .window-content,
+.imagine.gm-randoms .window-content,
+.imagine.gm-tools .window-content,
+.imagine.powers .window-content,
+.imagine.shape-change .window-content,
+.imagine.situation-mods .window-content,
+.imagine.temp-modifiers .window-content,
+.imagine.weapon-mods .window-content {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+/* Windows whose one part is itself what scrolls. */
+.imagine.alignment-config .window-content > .imagine-alignment-config,
+.imagine.gm-tools .window-content > .gm-tools-window,
+.imagine.powers .window-content > .powers-window,
+.imagine.shape-change .window-content > .shape-change-window,
+.imagine.temp-modifiers .window-content > .temp-mods-window {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+/* Windows with a body inside the part that scrolls, between whatever head and foot they have. */
+.imagine.gm-randoms .window-content > .gm-randoms-window,
+.imagine.situation-mods .window-content > .situation-mods-window,
+.imagine.weapon-mods .window-content > .weapon-mods-window {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+.imagine.gm-randoms .gm-randoms-body,
+.imagine.situation-mods .situation-body,
+.imagine.weapon-mods .weapon-mods-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+
 /* @MARKER ITEM PICKER
    The window the Equipment tab's Add buttons open. Its content lives in compendia rather than in
    Foundry's Items sidebar, so this is the route to a real item -- see module/apps/item-picker.mjs.

@@ -1096,10 +1096,13 @@ export const MODE_DAMAGE_TYPES = {
 		}
 
 		var tmphide = parseInt(tmpinput.hide) || 0;
+		var tmppasthide = tmpnet;
 		if (tmphide > 0) { tmpnet = tmpnet - tmphide; }
 		if (tmpnet < 0) { tmpnet = 0; }
 
-		return { net: tmpnet, blocked: tmporiginal - tmpnet, armorDamage: tmparmordamage };
+		// hideTaken is Hide's own share of what was stopped, so the damage card can say it.
+		return { net: tmpnet, blocked: tmporiginal - tmpnet, armorDamage: tmparmordamage,
+			hideTaken: Math.max(0, tmppasthide - tmpnet) };
 	}
 
 	// @MARKER MAGICAL PROTECTION

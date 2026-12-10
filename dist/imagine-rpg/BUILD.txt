@@ -1,8 +1,8 @@
 Imagine RPG system build
-version   0.28.0
-built     2026-12-08
-commit    71dad7a
-files     232
+version   0.28.1
+built     2026-12-09
+commit    9690d4a
+files     233
 documents 7005 (abilities 1154, armor 742, classes 103, consumables 515, disabilities 249, equipment 637, immunities 149, invocations 460, lore 962, races 120, skills 675, spells 550, weapons 689)
 
 Rebuild with:  python tools/build_system.py

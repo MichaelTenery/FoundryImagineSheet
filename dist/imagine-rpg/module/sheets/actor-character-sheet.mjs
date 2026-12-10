@@ -210,6 +210,9 @@ export default class ImagineCharacterSheet extends HandlebarsApplicationMixin(Ac
 
 		tmpcontext.actor = this.document;
 		tmpcontext.system = this.document.system;
+		// A sheet opened from an UNLINKED token is that token's own copy; the header says so, because what is
+		// added here (experience, wounds, gear) does not reach the character in the Actors list.
+		tmpcontext.tokenCopy = !!this.document.isToken;
 		tmpcontext.attributes = ImagineCharacterSheet.#buildAttributeRows(this.document.system);
 		tmpcontext.skills = ImagineCharacterSheet.#buildSkillRows(this.document);
 		tmpcontext.gear = this.document.items.filter(i =>

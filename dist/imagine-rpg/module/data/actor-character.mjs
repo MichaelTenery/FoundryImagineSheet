@@ -15,12 +15,13 @@
 
 import { ATTRIBUTE_TABLES } from "../config-tables.mjs";
 import { explainAvailability } from "../availability.mjs";
+import { getNaturalHide } from "../hide-rules.mjs";
 import {
 	getAttackSkillForTitle, getBodyChart, getAreaEndurance, getStrongestMaterial,
 	getInitiativeModifier, getAreaArmor, getAreaShield, getNextAttackSkill, hasLore, parseLoreList,
 	getMovementBase, resolveMovementRate, resolveSpecialMovement, specialMovementReplacesOther,
 	getOffhandSecondsCap, getBetterAttackSkill, resolveEncumbrance, resolveLoadedMovement,
-	getSecondWeaponSlots, resolveSituationalMods, getShockBar, getEncumbranceBand, getWeightDamageAdjust
+	getSecondWeaponSlots, resolveSituationalMods, getShockBar, getEncumbranceBand, getWeightDamageAdjust, getSimplifiedName
 } from "../combat/combat-rules.mjs";
 import { getSlotAllowance } from "../skills-rules.mjs";
 import { getTempEffects, resolveTempSpecialMovement } from "../temp-mods-rules.mjs";
@@ -36,7 +37,7 @@ import { getNextGoalExp, getExpCap, checkArchMortalQualification } from "../adva
 import { MARTIAL_DISCIPLINE_NAMES, getStanceSkillBonus, deriveMartialArts } from "../combat/martial-arts.mjs";
 import { getAuraControl, getAuraPool, getAuraRegen, getPietyControl } from "../casting-rules.mjs";
 import { getSkillStanding } from "../lore-rules.mjs";
-import { getWeaponProfTotals, getChoiceSlots } from "../weapon-choices-rules.mjs";
+import { getWeaponProfTotals, getChoiceSlots, isNaturalWeapon } from "../weapon-choices-rules.mjs";
 import { getEquippedArmorSet, isConfigLearned, applyArmorSkills, ARMOR_KNOWLEDGE_BASE,
          ARMOR_PENALTY_SKILLS, describeArmorSkillsLine } from "../armor-know-rules.mjs";
 import { CASTING_SKILLS } from "../lore-tables.mjs";
@@ -1275,6 +1276,25 @@ export default class ImagineCharacterData extends foundry.abstract.TypeDataModel
 		this.body.shockBar = getShockBar(this.body.shock, this.body.totalWounds);
 		// The same figure the other way up, for a second token bar: wounds taken, filling towards Shock.
 		this.body.woundBar = { value: this.body.shockBar.wounds, max: this.body.shockBar.max };
+
+		// @MARKER HIDE
+		// Natural Hide, from the race or a trait (module/hide-rules.mjs), plus the temporary modifier on top
+		// when it is above 0, his setBodyHeaderValues. body.hide stays what is STORED -- the Temporary
+		// Modifiers panel reads and writes it, so a derived total written there would be saved back and
+		// counted twice. The damage code takes body.hideTotal.
+		var tmpnatural = getNaturalHide({
+			abilities: this.raceItem?.system?.abilities,
+			traits: this.parent?.items?.filter(tmpitem => tmpitem.type == "trait" && tmpitem.system.category == "ability")
+				.map(tmpitem => ({ name: tmpitem.name, canonicalName: tmpitem.system.canonicalName,
+					value1: tmpitem.system.value1, value2: tmpitem.system.value2 })),
+			endurance: this.characteristics.endurance.value,
+			thickSkin: !!this.raceItem?.system?.famorian?.isFamorian
+				&& (this.physical.famorian?.evokes ?? []).includes("hide"),
+			title: this.identity.title
+		});
+		this.body.hideNatural = tmpnatural.points;
+		this.body.hideSource = tmpnatural.source;
+		this.body.hideTotal = tmpnatural.points + Math.max(0, parseInt(this.body.hide) || 0);
 	}
 
 	// This is the function which totals carried weight and works out how encumbered the
@@ -2154,7 +2174,14 @@ export default class ImagineCharacterData extends foundry.abstract.TypeDataModel
 		// to hit with a weapon not proficient in, all from Weapon Knowledge's own chance. And the three
 		// chances the Weapon Choices window rolls against that are not read above.
 		this.combat.weaponKnowChance = this._getSkillChance("Weapon Knowledge");
-		var tmpprofs = getWeaponProfTotals(this.combat.weaponKnowChance, this.combat.weaponProfList);
+		// The natural weapons the character has: needing no proficiency and taking no slot (isNaturalWeapon).
+		this.combat.naturalWeaponNames = [...new Set([
+			...(this.raceItem?.system?.naturalWeapons ?? []).map(tmpentry => tmpentry.name),
+			...(this.parent?.items?.filter(tmpitem => tmpitem.type == "weapon" && isNaturalWeapon(tmpitem.system))
+				.map(tmpitem => getSimplifiedName(tmpitem.name)) ?? [])
+		])].filter(tmpname => tmpname);
+		var tmpprofs = getWeaponProfTotals(this.combat.weaponKnowChance, this.combat.weaponProfList,
+			this.combat.naturalWeaponNames);
 		this.combat.weaponProfTotal = tmpprofs.total;
 		this.combat.weaponProfUsed = tmpprofs.used;
 		this.combat.weaponProfAvailable = tmpprofs.available;

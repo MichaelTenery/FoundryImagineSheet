@@ -104,7 +104,10 @@ var tmpNpcContent = null;
 		}
 		var tmpbuilt = buildNpcState(tmprequest, tmpcontent, tmpDie, tmpAvailability(), tmpShopOptions());
 		var tmpassembled = assembleCharacter(choicesFromState(tmpbuilt.state, tmpbuilt.derived), tmpcontent, tmpDie);
+		// Unlinked, as before: one NPC may be dropped as several tokens, each wounded on its own. A player's
+		// character is linked (shouldLinkCharacterToken, chargen-view.mjs).
 		var tmpactor = await Actor.create({ ...tmpassembled.actor, items: tmpassembled.items, folder: tmprequest.folder ?? null,
+			prototypeToken: { ...tmpassembled.actor.prototypeToken, actorLink: false },
 			flags: { "imagine-rpg": { startingMoney: "Quick NPC.", npc: true } } }, { imagineGenerated: true });
 		if (!tmpactor) { return null; }
 		if (tmpbuilt.state.randomLore) {
