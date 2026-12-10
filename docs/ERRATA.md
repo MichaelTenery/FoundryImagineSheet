@@ -190,3 +190,10 @@ chooses at creation what she keeps within Knowledge's class slots, and a skill n
 class skill for her at all) are the rule the 2026-09-26 whole-career plan already built
 (DECISIONS "Character generation: alignments, social skill lists, and the whole-career class skill
 plan", §4); they were written against 0.20.0, before that shipped.
+
+## 2026-12-09 — rulings in his table notes
+
+| Ruling | Where it now lives |
+|---|---|
+| **Natural weapons** (claws, bites, horns) need no proficiency, take no slot, and carry no non-proficiency penalty. | `isNaturalWeapon`, `module/weapon-choices-rules.mjs` |
+| **Hide** is applied after armour and removes the remaining damage one for one. | `resolveAreaDamage` (already so); the character's figure in `module/hide-rules.mjs` |

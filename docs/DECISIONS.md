@@ -7200,8 +7200,11 @@ Reported by W. Michael Tenery III (rights holder; his statements here rank with 
   temporary modifier** (the Temporary Modifiers panel reads and writes it); the derived total is `body.hideTotal`.
 - **Not decided:** `Hide(Scales/Shell)` (Testudara) gives nothing, as on his sheet, which records 10 and 20 for it
   and reads neither. Ask him what the two figures are.
+- **Soldiering.** "All weapons" now lists every weapon, carried ones too. That is the only way the code could hide a
+  weapon; whether his Long Sword and Warhammer were carried is not confirmed.
 - **Experience not staying — a likely cause, not a confirmed one.** The save itself writes correctly. Nothing
   linked characters to their tokens, and Foundry's default token is an unlinked copy, so experience added from a
   token's sheet stays on that token. New characters are now linked (`shouldLinkCharacterToken`); existing actors
-  and placed tokens are deliberately not migrated, since a token copy may hold its own wounds and gear. His note
+  and placed tokens are deliberately not migrated, since a token copy may hold its own wounds and gear. Create NPC
+  actors stay unlinked, since one may be dropped as several tokens. His note
   that it happens "if I haven't got enough experience to level up" is not explained by this.
