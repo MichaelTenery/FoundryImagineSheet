@@ -215,7 +215,7 @@ runs 23 suites, 3,094 checks, all passing.
 | Martial arts | `tools/martial-test.html` | 188 |
 | Magic & Lore (rules, starting lore, the tab's view, poison on a victim, its damage and a poisoned weapon) | `tools/lore-test.html` | 151 |
 | Casting and invoking (Aura and Piety Control, the pool, prayer, a cast and its mishaps, his code for every spell and invocation, the card) | `tools/casting-test.html` | 105 |
-| Window chrome (every item sheet scrolls) | `tools/window-test.html` | 27 |
+| Window chrome (every item sheet and fixed-height pop-up window scrolls) | `tools/window-test.html` | 41 |
 | Round clock (rules, view, the combat document through a whole fight, the surprise and the Combat tab's box) | `tools/round-test.html` | 128 |
 | Manual-content loader (Python) | `python tools/extract/test_manual_content.py` | 122 |
 | Weapon mods (his panel, the attack's extras and specials, temporary effects, the coating, the window, a touch's card) | `tools/weapon-mods-test.html` | 75 |

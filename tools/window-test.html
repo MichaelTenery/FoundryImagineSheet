@@ -446,6 +446,90 @@ for (const sheet of sheets) {
 		"has not gone back to a fixed repeat(3, 1fr)");
 }
 
+// @MARKER POP-UP WINDOWS
+// The system's own ApplicationV2 windows with a fixed height. "GM tools in creatures doesn't scroll (no
+// thumb to slide). Meaning you can't reach the lower tools" (2026-12-09): Randoms/Extras is a 720px box
+// holding nineteen panels, and no rule gave any part of it a bounded height to scroll in. A window passes
+// when something inside it that CAN be scrolled by a person (overflow auto or scroll, not merely
+// scrollTop on a hidden box) brings its last line up inside the window.
+const B = await import("../module/random-view.mjs");
+const G = await import("../module/gm-tools-view.mjs");
+
+// The two GM windows are rendered from their real templates; the rest are stand-ins of their real shape
+// (window classes, size, the template's root, the part meant to scroll), tall enough to overflow.
+const REAL = {
+	"gm-randoms": () => B.buildRandomsView({}, {}),
+	"gm-tools":   () => G.buildGmToolsView({ type: "creature", system: { identity: { expValue: 1200 } } }, { working: {} })
+};
+const WINDOWS = ["alignment-config", "availability-config", "character-generator", "creature-generator",
+	"gm-randoms", "gm-tools", "item-picker", "level-up", "powers", "round-clock", "shape-change",
+	"situational-mods", "temp-modifiers", "weapon-mods"];
+// A window whose PARTS names no scrollable, or names the root as "".
+const SCROLL_PART = { "character-generator": ".chargen-body" };
+
+function reachable(app, content, marker) {
+	for (const el of [content, ...content.querySelectorAll("*")]) {
+		if (!["auto", "scroll"].includes(getComputedStyle(el).overflowY)) { continue; }
+		if (el.scrollHeight <= el.clientHeight) { continue; }
+		el.scrollTop = el.scrollHeight;
+	}
+	return marker.getBoundingClientRect().bottom <= app.getBoundingClientRect().bottom + 1;
+}
+
+for (const name of WINDOWS) {
+	const source = await (await fetch(`../module/apps/${name}.mjs`)).text();
+	const classes = extractClasses(source);
+	const position = extractPosition(source);
+	if (!position) { check(`${name}: its fixed size was read`, false, "no position { width, height } found"); continue; }
+
+	const template = (await (await fetch(`../templates/apps/${name}.hbs`)).text()).replace(/\{\{!--[\s\S]*?--\}\}/g, "");
+	const rootClasses = (template.match(/<[a-z]+[^>]*?class="([^"{]*)/) ?? [])[1]?.trim().split(/\s+/) ?? [];
+	const named = SCROLL_PART[name] ?? (source.match(/scrollable:\s*\[\s*"([^"]*)"/) ?? [])[1] ?? "";
+
+	const app = document.createElement("div");
+	app.className = ["application", ...classes].join(" ");
+	app.style.width = position.width + "px";
+	app.style.height = position.height + "px";
+	const header = document.createElement("div");
+	header.className = "window-header";
+	header.textContent = name;
+	const content = document.createElement("div");
+	content.className = "window-content";
+	app.append(header, content);
+
+	const marker = document.createElement("div");
+	marker.textContent = "(last line)";
+	if (REAL[name]) {
+		content.innerHTML = await render(`../templates/apps/${name}.hbs`, REAL[name]());
+		const part = named ? content.querySelector(named) : content.firstElementChild;
+		const filler = document.createElement("div");
+		filler.style.height = "900px";
+		part.append(filler, marker);
+	} else {
+		const root = document.createElement("div");
+		root.className = rootClasses.join(" ");
+		content.append(root);
+		let part = root;
+		if (named && !rootClasses.includes(named.slice(1))) {
+			part = document.createElement("div");
+			part.className = named.slice(1);
+			root.append(part);
+		}
+		const filler = document.createElement("div");
+		filler.style.height = "1600px";
+		part.append(filler, marker);
+	}
+
+	const wrap = document.createElement("div");
+	const labelEl = document.createElement("p");
+	labelEl.className = "label";
+	labelEl.textContent = `${name}  ${position.width}x${position.height}`;
+	wrap.append(labelEl, app);
+	rack.appendChild(wrap);
+	check(`${name} window: its last line can be scrolled to`, reachable(app, content, marker),
+		`nothing in .${classes.join(".")} bounds and scrolls it -- styles/imagine-rpg.css @MARKER SCROLLING`);
+}
+
 const passed = results.filter(r => r.startsWith("PASS")).length;
 const failed = results.length - passed;
 document.getElementById("out").innerHTML =

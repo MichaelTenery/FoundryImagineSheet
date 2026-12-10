@@ -18,6 +18,14 @@ install found it. That remains the standing caveat on the whole project.
 
 ---
 
+## Unreleased — 2026-12-09
+
+- **Fix: GM Tools scroll.** The creature GM tools (Randoms/Extras) and the GM Tools window can be scrolled to the
+  bottom. Six other pop-up windows had the same fault and are fixed too: Powers, Shape Change, Temporary Modifiers,
+  Alignments & Tendencies, the situational modifiers and the weapon modifications.
+
+---
+
 ## 0.28.0 — 2026-12-08
 
 **Dual classing, modifiers you can see, and NPCs in one press.**
